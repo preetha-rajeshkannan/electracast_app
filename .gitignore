@@ -1,0 +1,18 @@
+# Root level ignores
+node_modules/
+.env
+.env.local
+
+# Helper scripts
+get_ip.js
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
