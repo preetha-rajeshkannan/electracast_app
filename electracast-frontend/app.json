@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "name": "ElectraCast",
+    "slug": "electracast",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "electracast",
+    "icon": "./assets/images/electracast-logo.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/electracast-logo.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#0f0f0f"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.electracast.app"
+    },
+    "android": {
+      "package": "com.electracast.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/electracast-logo.png",
+        "backgroundColor": "#0f0f0f"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "output": "static"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/electracast-logo.png",
+          "resizeMode": "cover",
+          "backgroundColor": "#0f0f0f",
+          "dark": {
+            "image": "./assets/images/electracast-logo.png",
+            "backgroundColor": "#0f0f0f"
+          }
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "@react-native-community/datetimepicker"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "updates": {
+      "enabled": false,
+      "fallbackToCacheTimeout": 0
+    },
+    "extra": {
+      "eas": {
+        "projectId": "53d2f93a-aabd-4a0f-afdd-69fc526809e6"
+      }
+    },
+    "owner": "gokul_kannan_45"
+  }
+}

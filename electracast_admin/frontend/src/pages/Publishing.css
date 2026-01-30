@@ -1,0 +1,313 @@
+.publishing-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0;
+    color: white;
+}
+
+/* Header */
+.publishing-header {
+    margin-bottom: var(--spacing-xl);
+}
+
+.publishing-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: var(--spacing-xs);
+}
+
+.publishing-subtitle {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* Stats Grid */
+.publishing-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-2xl);
+}
+
+.publishing-stat-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: all 0.3s ease;
+}
+
+.publishing-stat-card:hover {
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateY(-2px);
+}
+
+.publishing-stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.publishing-stat-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.publishing-stat-icon img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
+.publishing-stat-icon.instagram {
+    background: rgba(225, 48, 108, 0.15);
+    color: #e1306c;
+}
+
+.publishing-stat-icon.linkedin {
+    background: rgba(10, 102, 194, 0.15);
+    color: #0a66c2;
+}
+
+.publishing-stat-icon.tiktok {
+    background: rgba(255, 0, 80, 0.15);
+    color: #ff0050;
+}
+
+.publishing-stat-icon.bluesky {
+    background: rgba(232, 210, 29, 0.15);
+    color: var(--accent-primary);
+}
+
+.publishing-stat-icon.facebook {
+    background: rgba(24, 119, 242, 0.15);
+    color: #1877f2;
+}
+
+.publishing-stat-icon.twitter {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+.publishing-stat-info {
+    flex: 1;
+}
+
+.publishing-stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.publishing-stat-label {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+/* Posts Section */
+.posts-section {
+    margin-top: var(--spacing-2xl);
+}
+
+.posts-header-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-lg);
+    padding: 0 var(--spacing-md);
+}
+
+.posts-header-row h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.posts-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.post-item-wrapper {
+    width: 100%;
+}
+
+.post-item {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: var(--spacing-md);
+    align-items: center;
+    padding: var(--spacing-md);
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.post-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.post-item.active {
+    background: rgba(232, 210, 29, 0.05);
+    border-color: var(--accent-primary);
+}
+
+.post-content {
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.post-channel {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.post-status-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.post-status-badge {
+    padding: 6px 16px;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.post-status-badge.published {
+    background: rgba(74, 222, 128, 0.2);
+    color: var(--success);
+}
+
+.post-status-badge.failed {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}
+
+.post-status-badge.pending {
+    background: rgba(251, 191, 36, 0.2);
+    color: #fbbf24;
+}
+
+.post-menu-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.3s ease;
+}
+
+.post-menu-btn:hover {
+    color: var(--text-primary);
+}
+
+.post-menu-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Post Details Panel */
+.post-details-panel {
+    margin-top: var(--spacing-sm);
+    padding: var(--spacing-lg);
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(232, 210, 29, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.post-detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.post-detail-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.post-detail-value {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    font-weight: 500;
+    text-align: right;
+}
+
+.post-detail-status {
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.post-detail-status.published {
+    color: var(--success);
+}
+
+.post-detail-status.failed {
+    color: #ef4444;
+}
+
+.post-detail-status.pending {
+    color: #fbbf24;
+}
+
+.status-details {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .publishing-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .publishing-stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .posts-header-row {
+        grid-template-columns: 1fr;
+    }
+
+    .post-item {
+        grid-template-columns: 1fr;
+    }
+
+    .post-status-section {
+        justify-content: flex-start;
+    }
+}

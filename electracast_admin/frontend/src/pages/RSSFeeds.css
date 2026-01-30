@@ -1,0 +1,340 @@
+.rss-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0;
+    color: white;
+}
+
+/* Header */
+.rss-header {
+    margin-bottom: var(--spacing-xl);
+}
+
+.rss-header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: var(--spacing-xs);
+}
+
+.rss-subtitle {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* Stats Grid */
+.rss-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-xl);
+}
+
+.rss-stat-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: all 0.3s ease;
+}
+
+.rss-stat-card:hover {
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateY(-2px);
+}
+
+.rss-stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.rss-stat-icon svg {
+    width: 28px;
+    height: 28px;
+}
+
+.rss-stat-icon.rss-icon {
+    background: rgba(232, 210, 29, 0.15);
+    color: var(--accent-primary);
+}
+
+.rss-stat-icon.success-icon {
+    background: rgba(139, 195, 74, 0.15);
+    color: #8bc34a;
+}
+
+.rss-stat-icon.import-icon {
+    background: rgba(158, 158, 158, 0.15);
+    color: #9e9e9e;
+}
+
+.rss-stat-icon.error-icon {
+    background: rgba(244, 67, 54, 0.15);
+    color: #f44336;
+}
+
+.rss-stat-info {
+    flex: 1;
+}
+
+.rss-stat-label {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+    font-weight: 500;
+}
+
+.rss-stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.rss-stat-change {
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.rss-stat-change.positive {
+    color: var(--accent-primary);
+}
+
+.rss-stat-change.negative {
+    color: #ef4444;
+}
+
+/* Podcasts Section */
+.podcasts-section {
+    margin-top: var(--spacing-2xl);
+}
+
+.section-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-lg);
+    padding: 0 var(--spacing-sm);
+}
+
+.section-header-row h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.podcasts-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.podcast-item-wrapper {
+    width: 100%;
+}
+
+.podcast-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-md);
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.podcast-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.podcast-item.active {
+    background: rgba(232, 210, 29, 0.05);
+    border-color: var(--accent-primary);
+}
+
+.podcast-info {
+    flex: 1;
+}
+
+.podcast-name {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.podcast-url {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.podcast-status-section {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.status-badge {
+    padding: 6px 16px;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.status-badge.success {
+    background: rgba(74, 222, 128, 0.2);
+    color: var(--success);
+}
+
+.status-badge.failed {
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}
+
+.podcast-menu-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.3s ease;
+}
+
+.podcast-menu-btn:hover {
+    color: var(--text-primary);
+}
+
+.podcast-menu-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Podcast Details Panel */
+.podcast-details-panel {
+    margin-top: var(--spacing-sm);
+    padding: var(--spacing-lg);
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(232, 210, 29, 0.2);
+}
+
+.detail-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-lg);
+}
+
+.detail-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--accent-primary);
+}
+
+.detail-header h3 {
+    flex: 1;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.refresh-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: var(--text-primary);
+    padding: 8px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.refresh-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--accent-primary);
+}
+
+.refresh-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+.detail-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-lg);
+}
+
+.detail-item {
+    display: flex;
+    justify-content: space-between;
+    padding: var(--spacing-xs) 0;
+}
+
+.detail-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+.detail-value {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.detail-status-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    border: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.detail-status-btn.success {
+    background: var(--success);
+    color: white;
+}
+
+.detail-status-btn.failed {
+    background: #ef4444;
+    color: white;
+}
+
+.detail-status-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .rss-stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .section-header-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-sm);
+    }
+}

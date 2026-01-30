@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>ElectraCast – Podcast Test</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #0f172a;
+        color: #e5e7eb;
+        padding: 20px;
+      }
+
+      h1 {
+        margin-bottom: 10px;
+      }
+
+      button {
+        padding: 10px 16px;
+        background: #22c55e;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        margin-right: 10px;
+      }
+
+      input {
+        padding: 10px;
+        border-radius: 6px;
+        border: none;
+        margin-right: 10px;
+        width: 220px;
+      }
+
+      .podcast {
+        background: #1e293b;
+        padding: 15px;
+        border-radius: 10px;
+        margin-top: 15px;
+        display: flex;
+        gap: 15px;
+      }
+
+      .podcast img {
+        width: 120px;
+        height: 120px;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+
+      .podcast h3 {
+        margin: 0 0 5px 0;
+      }
+
+      audio {
+        width: 100%;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>🎧 ElectraCast – Podcast API Test</h1>
+
+    <button onclick="loadTrending()">Load Trending Podcasts</button>
+
+    <br /><br />
+
+    <input id="searchInput" placeholder="Search podcasts..." />
+    <button onclick="search()">Search</button>
+
+    <div id="list"></div>
+
+    <script>
+  const list = document.getElementById("list");
+
+  const renderPodcasts = (podcasts) => {
+    list.innerHTML = "";
+
+    if (!podcasts.length) {
+      list.innerHTML = "<p>No podcasts found.</p>";
+      return;
+    }
+
+    podcasts.forEach((p) => {
+      const div = document.createElement("div");
+      div.className = "podcast";
+
+      div.innerHTML = `
+        <img src="${p.image || ""}" alt="podcast image" />
+        <div>
+          <h3>${p.title}</h3>
+          <p>${p.description || "No description available"}</p>
+          ${
+            p.audio
+              ? `<audio controls src="${p.audio}"></audio>`
+              : `<p>⚠️ No audio available</p>`
+          }
+        </div>
+      `;
+
+      list.appendChild(div);
+    });
+  };
+
+  async function loadTrending() {
+    const res = await fetch("/api/podcasts/trending");
+    const data = await res.json();
+    renderPodcasts(data);
+  }
+
+  async function search() {
+    const q = document.getElementById("searchInput").value;
+    if (!q) return alert("Enter search term");
+
+    const res = await fetch(`/api/podcasts/search?q=${q}`);
+    const data = await res.json();
+    renderPodcasts(data);
+  }
+
+  // ✅ Load trending podcasts automatically when page loads
+  window.addEventListener("DOMContentLoaded", loadTrending);
+</script>
+
+  </body>
+</html>

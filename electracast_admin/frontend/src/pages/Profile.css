@@ -1,0 +1,323 @@
+.profile-container {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: var(--spacing-xl) var(--spacing-lg);
+    min-height: calc(100vh - 150px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+}
+
+/* Header */
+.profile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--spacing-md);
+}
+
+.profile-header h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.back-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.back-btn svg {
+    width: 24px;
+    height: 24px;
+}
+
+.header-spacer {
+    width: 40px;
+    /* To balance the back button */
+}
+
+/* Profile Card */
+.profile-card {
+    background: rgba(42, 45, 26, 0.4);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+.profile-info-row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+}
+
+.profile-avatar-large {
+    width: 80px;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    border: 3px solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-details-main h2 {
+    font-size: 1.25rem;
+    margin-bottom: 4px;
+    font-weight: 700;
+}
+
+.edit-profile-btn-container {
+    padding: 0 var(--spacing-lg) var(--spacing-lg);
+}
+
+.profile-avatar-large {
+    width: 80px;
+    height: 80px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    border: 3px solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-details-main h2 {
+    font-size: 1.25rem;
+    margin-bottom: 4px;
+    font-weight: 700;
+}
+
+.profile-email {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+
+.profile-email svg {
+    width: 14px;
+    height: 14px;
+}
+
+.profile-role {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #4cd1c0;
+    /* Match the teal color from the image */
+}
+
+.profile-role svg {
+    width: 16px;
+    height: 16px;
+}
+
+.edit-profile-btn {
+    background: rgba(255, 255, 255, 0.2);
+    color: var(--text-primary);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 10px;
+    width: 100%;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    justify-content: center;
+}
+
+.edit-profile-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Settings Sections */
+.settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.section-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: var(--spacing-sm);
+}
+
+.section-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--text-primary);
+}
+
+.section-title-row h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-sm) 0;
+}
+
+.setting-info h4 {
+    font-size: 1rem;
+    margin-bottom: 2px;
+    font-weight: 600;
+}
+
+.setting-info p {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* Toggle Switch Styling */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 26px;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #1a1a1a;
+    transition: .4s;
+    border-radius: 34px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 2px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+input:checked+.toggle-slider {
+    background-color: var(--accent-primary);
+}
+
+input:checked+.toggle-slider:before {
+    transform: translateX(24px);
+    background-color: var(--bg-primary);
+}
+
+/* Footer Actions */
+.profile-footer {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding-bottom: var(--spacing-xl);
+}
+
+.footer-action-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 14px;
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.footer-action-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.footer-action-btn.secondary {
+    background: rgba(232, 210, 29, 0.05);
+    border: 1px solid var(--accent-primary);
+    color: var(--text-primary);
+}
+
+.footer-action-btn.primary {
+    background: var(--accent-primary);
+    color: var(--bg-primary);
+    box-shadow: 0 4px 15px rgba(232, 210, 29, 0.3);
+}
+
+.footer-action-btn.logout {
+    background: linear-gradient(135deg, #e8d21d 0%, #c4b01a 100%);
+}
+
+.footer-action-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+}
+
+.auth-input-styled {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: var(--radius-md) !important;
+    padding: 16px !important;
+    color: white !important;
+    font-size: 1rem !important;
+    width: 100%;
+}
+
+.auth-input-styled:focus {
+    border-color: var(--accent-primary) !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.otp-input {
+    width: 50px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent-primary);
+}
+
+.otp-input:focus {
+    border-color: var(--accent-primary);
+    outline: none;
+    background: rgba(255, 255, 255, 0.08);
+}

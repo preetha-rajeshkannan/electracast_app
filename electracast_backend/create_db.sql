@@ -1,0 +1,306 @@
+CREATE DATABASE IF NOT EXISTS electracast_db;
+USE electracast_db;
+
+-- ----------------------------------------------------------------------------
+-- CORE APP TABLES (Source: electracast_backend)
+-- ----------------------------------------------------------------------------
+
+-- Users
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  getlateProfileId VARCHAR(255) UNIQUE,
+  getlateAccessToken TEXT,
+  getlateRefreshToken TEXT,
+  socialConnections JSON,
+  email VARCHAR(100) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  role ENUM('Podcaster', 'Listener') DEFAULT 'Listener',
+  isVerified BOOLEAN DEFAULT 0,
+  profileCompleted BOOLEAN DEFAULT 0,
+  themeCompleted BOOLEAN DEFAULT 0,
+  metadataCompleted BOOLEAN DEFAULT 0,
+  onboardingTourCompleted BOOLEAN DEFAULT 0,
+  verificationCode VARCHAR(255),
+  verificationExpires DATETIME,
+  profileImage VARCHAR(255),
+  username VARCHAR(255),
+  bio VARCHAR(300),
+  coverImage VARCHAR(255),
+  logo VARCHAR(255),
+  themeColor VARCHAR(255),
+  roundedCorners BOOLEAN,
+  useGradient BOOLEAN,
+  titleFormat ENUM('uppercase', 'lowercase', 'titlecase', 'none') DEFAULT 'titlecase',
+  hashtags JSON,
+  getlatePostIds JSON,
+  description VARCHAR(300),
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Podcasts
+CREATE TABLE IF NOT EXISTS podcasts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  userId INT NOT NULL,
+  title VARCHAR(255),
+  description TEXT,
+  coverImage VARCHAR(255),
+  rssUrl VARCHAR(255),
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Episodes
+CREATE TABLE IF NOT EXISTS episodes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  podcastId INT NOT NULL,
+  title VARCHAR(255),
+  description TEXT,
+  audioUrl VARCHAR(255),
+  pubDate DATETIME,
+  duration VARCHAR(255),
+  views INT DEFAULT 0,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (podcastId) REFERENCES podcasts(id) ON DELETE CASCADE
+);
+
+-- Followers
+CREATE TABLE IF NOT EXISTS followers (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  followerId INT NOT NULL,
+  podcasterId INT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (followerId) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (podcasterId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Likes (Podcast Likes)
+CREATE TABLE IF NOT EXISTS likes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  userId INT NOT NULL,
+  podcastId INT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (podcastId) REFERENCES podcasts(id) ON DELETE CASCADE
+);
+
+-- Communities
+CREATE TABLE IF NOT EXISTS communities (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  description TEXT,
+  coverImage VARCHAR(255),
+  creatorId INT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (creatorId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Community Members
+CREATE TABLE IF NOT EXISTS community_members (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  communityId INT NOT NULL,
+  userId INT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (communityId) REFERENCES communities(id) ON DELETE CASCADE,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Community Messages
+CREATE TABLE IF NOT EXISTS community_messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  communityId INT NOT NULL,
+  senderId INT NOT NULL,
+  message TEXT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (communityId) REFERENCES communities(id) ON DELETE CASCADE,
+  FOREIGN KEY (senderId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Comments
+CREATE TABLE IF NOT EXISTS comments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  content TEXT NOT NULL,
+  likesCount INT DEFAULT 0,
+  userId INT NOT NULL,
+  episodeId INT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (episodeId) REFERENCES episodes(id) ON DELETE CASCADE
+);
+
+-- Episode Likes
+CREATE TABLE IF NOT EXISTS episode_likes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  userId INT NOT NULL,
+  episodeId INT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (episodeId) REFERENCES episodes(id) ON DELETE CASCADE
+);
+
+-- Bookmarks
+CREATE TABLE IF NOT EXISTS bookmarks (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  userId INT NOT NULL,
+  episodeId INT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (episodeId) REFERENCES episodes(id) ON DELETE CASCADE
+);
+
+-- Conversations
+CREATE TABLE IF NOT EXISTS conversations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  podcasterId INT NOT NULL,
+  listenerId INT NOT NULL,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (podcasterId) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (listenerId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Messages
+CREATE TABLE IF NOT EXISTS messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  conversationId INT NOT NULL,
+  senderId INT NOT NULL,
+  senderRole VARCHAR(255) NOT NULL,
+  message TEXT NOT NULL,
+  isRead BOOLEAN DEFAULT false,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (conversationId) REFERENCES conversations(id) ON DELETE CASCADE,
+  FOREIGN KEY (senderId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Notifications (App / User Alerts)
+CREATE TABLE IF NOT EXISTS notifications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  userId INT NOT NULL COMMENT 'Target user',
+  type ENUM('message', 'comment_like', 'new_episode', 'recommendation') NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  message TEXT NOT NULL,
+  sourceUserId INT COMMENT 'Trigger user',
+  sourceUserName VARCHAR(255) COMMENT 'Cached username',
+  sourceUserImage VARCHAR(255) COMMENT 'Cached image',
+  referenceId INT COMMENT 'Entity ID',
+  referenceType ENUM('episode', 'comment', 'message', 'podcast'),
+  isRead BOOLEAN DEFAULT false,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
+);
+
+
+-- ----------------------------------------------------------------------------
+-- ADMIN PANEL TABLES (Source: electracast_admin)
+-- ----------------------------------------------------------------------------
+
+-- Admins
+CREATE TABLE IF NOT EXISTS admins (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  role VARCHAR(255) DEFAULT 'admin',
+  phone VARCHAR(255),
+  bio TEXT,
+  avatar VARCHAR(255),
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Admin Notifications (Marketing Campaigns) - Renamed from 'Notification'
+CREATE TABLE IF NOT EXISTS admin_notifications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  type VARCHAR(255) NOT NULL, -- 'push', 'email'
+  audience VARCHAR(255) NOT NULL, -- 'all', 'listeners'
+  title VARCHAR(255) NOT NULL,
+  message VARCHAR(255) NOT NULL,
+  link VARCHAR(255),
+  status ENUM('Sent', 'Scheduled') DEFAULT 'Sent',
+  scheduledTime DATETIME,
+  sentCount INT DEFAULT 0,
+  openRate FLOAT DEFAULT 0,
+  clickRate FLOAT DEFAULT 0,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- System Logs
+CREATE TABLE IF NOT EXISTS system_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  description VARCHAR(255),
+  type VARCHAR(255) DEFAULT 'Info',
+  source VARCHAR(255),
+  timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Audit Logs
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  action VARCHAR(255) NOT NULL,
+  details VARCHAR(255),
+  type VARCHAR(255) NOT NULL,
+  adminUser VARCHAR(255) DEFAULT 'Admin',
+  timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Social Posts
+CREATE TABLE IF NOT EXISTS social_posts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  content VARCHAR(255) NOT NULL,
+  platform VARCHAR(255) NOT NULL,
+  scheduledDate DATETIME NOT NULL,
+  status ENUM('Pending', 'Published', 'Failed') DEFAULT 'Pending',
+  user VARCHAR(255) NOT NULL,
+  statusDetails VARCHAR(255),
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Reports
+CREATE TABLE IF NOT EXISTS reports (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  reportId VARCHAR(255),
+  type ENUM('warning', 'error') DEFAULT 'warning',
+  date DATETIME DEFAULT CURRENT_TIMESTAMP,
+  reporterName VARCHAR(255),
+  reporterEmail VARCHAR(255),
+  targetUsername VARCHAR(255),
+  targetType VARCHAR(255),
+  reason VARCHAR(255),
+  details TEXT,
+  status ENUM('Pending', 'Resolved', 'Dismissed') DEFAULT 'Pending',
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- RSS Feeds
+CREATE TABLE IF NOT EXISTS rss_feeds (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  url VARCHAR(255) NOT NULL,
+  status ENUM('Success', 'Failed', 'Pending') DEFAULT 'Pending',
+  lastFetch DATETIME,
+  episodes_count INT DEFAULT 0,
+  errors_count INT DEFAULT 0,
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);

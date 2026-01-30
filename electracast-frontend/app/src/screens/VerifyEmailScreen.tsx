@@ -1,0 +1,272 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import axios from "axios";
+import { LinearGradient } from "expo-linear-gradient";
+import React, { useRef, useState } from "react";
+import {
+  Alert,
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { RootStackParamList } from "../../App";
+import { API_BASE_URL } from "../config/api";
+
+type Props = NativeStackScreenProps<RootStackParamList, "VerifyEmail">;
+
+export default function VerifyEmailScreen({ route, navigation }: Props) {
+  const email = route?.params?.email ?? "";
+  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const inputsRef = useRef<TextInput[]>([]);
+
+  const handleChange = (text: string, index: number) => {
+    const newOtp = [...otp];
+    newOtp[index] = text;
+    setOtp(newOtp);
+    if (text && index < 5) {
+      inputsRef.current[index + 1]?.focus();
+    }
+  };
+
+  const handleVerify = async () => {
+    const code = otp.join("");
+    if (code.length < 6) {
+      return Alert.alert("Error", "Please enter full OTP");
+    }
+
+    try {
+      const res = await axios.post(
+        `${API_BASE_URL}/api/auth/verify-email`,
+        { email, code },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+      const { success, user, token } = res.data;
+
+      if (!success || !user || !token) {
+        throw new Error("Invalid server response");
+      }
+
+      // 🔑 SAVE SESSION
+      await AsyncStorage.setItem("token", token);
+      await AsyncStorage.setItem("user", JSON.stringify(user));
+
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Welcome" }],
+      });
+    } catch (err: any) {
+      console.error("Verify error:", err);
+      Alert.alert(
+        "Error",
+        err.response?.data?.message || err.message || "Verification failed"
+      );
+    }
+  };
+
+
+
+
+
+  const handleResend = () => {
+    Alert.alert("Info", "Verification code resent!");
+  };
+
+  return (
+    <View style={styles.screen}>
+      <LinearGradient
+        colors={["#000000", "#0f0f0f", "#1a1500"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.container}
+      >
+        {/* Glass Container */}
+        <View style={styles.glassCard}>
+          {/* Mail Icon */}
+          <View style={styles.iconCircle}>
+            <Image
+              source={require("../../../assets/images/mail.png")}
+              style={styles.checkIcon}
+              resizeMode="contain"
+            />
+          </View>
+
+          <Text style={styles.title}>Verify Your Email</Text>
+
+          <Text style={styles.subtitle}>
+            We've sent a code to your email.{"\n"}
+            <Text style={styles.emailHighlight}>{email || "your@email.com"}</Text>
+          </Text>
+
+          {/* OTP */}
+          <View style={styles.otpContainer}>
+            {otp.map((digit, index) => (
+              <TextInput
+                key={index}
+                ref={(el) => {
+                  if (el) inputsRef.current[index] = el;
+                }}
+                value={digit}
+                onChangeText={(text) =>
+                  handleChange(text.replace(/[^0-9]/g, ""), index)
+                }
+                keyboardType="numeric"
+                maxLength={1}
+                placeholder="-"
+                placeholderTextColor="rgba(255,255,255,0.2)"
+                style={[
+                  styles.otpInput,
+                  digit ? styles.otpInputFilled : null
+                ]}
+              />
+            ))}
+          </View>
+
+          {/* Button */}
+          <TouchableOpacity
+            style={styles.button}
+            onPress={handleVerify}
+            activeOpacity={0.8}
+            accessibilityLabel="Verify email"
+            accessibilityRole="button"
+          >
+            <LinearGradient
+              colors={["#FACC15", "#E9DF1A"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.buttonGradient}
+            >
+              <Text style={styles.buttonText}>Verify Now</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={handleResend} style={styles.resendContainer}>
+            <Text style={styles.resend}>
+              Didn’t receive code?{" "}
+              <Text style={styles.resendAction}>Resend</Text>
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </LinearGradient>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#000",
+  },
+  container: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  glassCard: {
+    width: "100%",
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderRadius: 32,
+    padding: 32,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.1)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.5,
+    shadowRadius: 40,
+    elevation: 10,
+  },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "rgba(250, 204, 21, 0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: "rgba(250, 204, 21, 0.2)",
+  },
+  checkIcon: {
+    width: 28,
+    height: 28,
+    tintColor: "#FACC15",
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: "#fff",
+    marginBottom: 12,
+    textAlign: "center",
+    letterSpacing: 0.5,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: "rgba(255, 255, 255, 0.6)",
+    textAlign: "center",
+    lineHeight: 24,
+    fontWeight: "500",
+    marginBottom: 40,
+  },
+  emailHighlight: {
+    color: "#FACC15",
+    fontWeight: "700",
+  },
+  otpContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
+    marginBottom: 40,
+  },
+  otpInput: {
+    width: 42,
+    height: 56,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: "rgba(255, 255, 255, 0.1)",
+    color: "#fff",
+    fontSize: 22,
+    fontWeight: "700",
+    textAlign: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.03)",
+  },
+  otpInputFilled: {
+    borderColor: "#FACC15",
+    backgroundColor: "rgba(250, 204, 21, 0.05)",
+  },
+  button: {
+    width: "100%",
+    height: 56,
+    borderRadius: 16,
+    overflow: "hidden",
+    marginBottom: 24,
+  },
+  buttonGradient: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  buttonText: {
+    color: "#000",
+    fontWeight: "800",
+    fontSize: 18,
+    letterSpacing: 0.5,
+  },
+  resendContainer: {
+    padding: 8,
+  },
+  resend: {
+    fontSize: 15,
+    color: "rgba(255, 255, 255, 0.5)",
+    fontWeight: "500",
+  },
+  resendAction: {
+    color: "#FACC15",
+    fontWeight: "700",
+    textDecorationLine: "underline",
+  },
+});
