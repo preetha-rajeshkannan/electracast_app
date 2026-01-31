@@ -12,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootStackParamList } from "../../App";
 import { API_BASE_URL } from "../config/api";
@@ -185,7 +186,13 @@ export default function AccountPrivacyScreen({ navigation }: Props) {
                 <View style={styles.optionsContainer}>
                     <TouchableOpacity
                         style={styles.dataItem}
-                        onPress={() => Alert.alert("Download Data", "Your data download will be prepared and sent to your email within 24 hours.")}
+                        onPress={() => {
+                            Toast.show({
+                                type: 'success',
+                                text1: 'Download Data',
+                                text2: 'Your data download will be prepared and sent to your email within 24 hours.'
+                            });
+                        }}
                     >
                         <View style={styles.optionLeft}>
                             <View style={styles.iconCircle}>

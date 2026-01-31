@@ -14,6 +14,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootStackParamList } from "../../App";
 
@@ -81,7 +82,11 @@ export default function SettingsScreen({ navigation }: Props) {
                     onPress: async () => {
                         // In production, clear actual cache here
                         setCacheSize("0 MB");
-                        Alert.alert("Success", "Cache cleared successfully");
+                        Toast.show({
+                            type: 'success',
+                            text1: 'Success',
+                            text2: 'Cache cleared successfully'
+                        });
                     },
                 },
             ]

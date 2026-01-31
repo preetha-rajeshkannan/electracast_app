@@ -284,7 +284,12 @@ export default function PodcasterPublicProfileScreen({ navigation, route }: any)
     // 🖼 SAFE IMAGES
     const getFullUrl = (path?: string) => {
         if (!path) return null;
-        if (path.startsWith("http") || path.startsWith("file://")) return path;
+        if (
+            path.startsWith("http") ||
+            path.startsWith("file://") ||
+            path.startsWith("content://") ||
+            path.startsWith("data:")
+        ) return path;
         return `${API_BASE_URL}${path}`;
     };
 
@@ -456,7 +461,12 @@ export default function PodcasterPublicProfileScreen({ navigation, route }: any)
                                                 uri: (() => {
                                                     const path = p.coverImage || p.cover_image;
                                                     if (!path) return "https://via.placeholder.com/100";
-                                                    if (path.startsWith("http") || path.startsWith("file://")) return path;
+                                                    if (
+                                                        path.startsWith("http") ||
+                                                        path.startsWith("file://") ||
+                                                        path.startsWith("content://") ||
+                                                        path.startsWith("data:")
+                                                    ) return path;
                                                     return `${API_BASE_URL}${path}`;
                                                 })()
                                             }}

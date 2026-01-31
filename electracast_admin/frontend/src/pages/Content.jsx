@@ -23,29 +23,39 @@ export default function Content() {
     });
     const [activity, setActivity] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [lastUpdated, setLastUpdated] = useState(null);
+
+    const fetchData = async (showLoading = true) => {
+        if (showLoading) setLoading(true);
+        try {
+            const [statsRes, activityRes] = await Promise.all([
+                fetch('http://localhost:5001/api/content/stats'),
+                fetch('http://localhost:5001/api/content/activity')
+            ]);
+
+            if (statsRes.ok && activityRes.ok) {
+                const statsData = await statsRes.json();
+                const activityData = await activityRes.json();
+                setStats(statsData);
+                setActivity(activityData);
+                setLastUpdated(new Date());
+            }
+        } catch (error) {
+            console.error("Error fetching content data:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const [statsRes, activityRes] = await Promise.all([
-                    fetch('http://localhost:5001/api/content/stats'),
-                    fetch('http://localhost:5001/api/content/activity')
-                ]);
-
-                if (statsRes.ok && activityRes.ok) {
-                    const statsData = await statsRes.json();
-                    const activityData = await activityRes.json();
-                    setStats(statsData);
-                    setActivity(activityData);
-                }
-            } catch (error) {
-                console.error("Error fetching content data:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchData();
+
+        // Auto-refresh every 5 seconds for real-time updates
+        const interval = setInterval(() => {
+            fetchData(false); // Don't show loading spinner on auto-refresh
+        }, 5000);
+
+        return () => clearInterval(interval);
     }, []);
 
     if (loading) return <div className="content-container">Loading Content Data...</div>;
@@ -54,8 +64,22 @@ export default function Content() {
         <div className="content-container fade-in">
             {/* Header */}
             <header className="content-header">
-                <h1>Content & Feed Oversight</h1>
-                <p className="content-subtitle">Monitor Global Feed Activity And Engagement Patterns</p>
+                <div>
+                    <h1>Content & Feed Oversight</h1>
+                    <p className="content-subtitle">Monitor Global Feed Activity And Engagement Patterns</p>
+                </div>
+                <div className="live-indicator">
+                    <span className="live-dot"></span>
+                    <span>Live</span>
+                    <button className="refresh-btn" onClick={() => fetchData(false)} title="Refresh now">
+                        ⟳
+                    </button>
+                    {lastUpdated && (
+                        <span className="last-updated">
+                            Updated {lastUpdated.toLocaleTimeString()}
+                        </span>
+                    )}
+                </div>
             </header>
 
             {/* Stats Grid */}

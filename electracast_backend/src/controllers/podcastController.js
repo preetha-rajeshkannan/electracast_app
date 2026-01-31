@@ -11,6 +11,19 @@ exports.getTrendingPodcasts = async (req, res) => {
   }
 };
 
+exports.getPodcastsByCategory = async (req, res) => {
+  try {
+    const { category } = req.params;
+    if (!category) {
+      return res.status(400).json({ error: "Category is required" });
+    }
+    const podcasts = await podcastService.getPodcastsByCategory(category);
+    res.status(200).json({ success: true, podcasts });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 exports.searchPodcasts = async (req, res) => {
   try {
     const { q } = req.query;
@@ -33,13 +46,20 @@ exports.getPodcastEpisodes = async (req, res) => {
 exports.getNewPosts = async (req, res) => {
   try {
     const podcasts = await Podcast.findAll({
+      where: {
+        userId: { [Op.gt]: 0 }, // Only local podcasts created by real users
+        [Op.or]: [
+          { isExternal: false },
+          { isExternal: null }
+        ] // Exclude external podcasts
+      },
       include: [
         {
           model: Episode,
           attributes: ["id", "title", "audioUrl", "duration", "pubDate"],
           where: {
             pubDate: { [Op.lte]: new Date() },
-            audioUrl: { [Op.ne]: null }, // ✅ IMPORTANT FIX
+            audioUrl: { [Op.ne]: null },
           },
           required: true,
           limit: 1,

@@ -48,6 +48,43 @@ exports.getTrendingPodcasts = async () => {
   }
 };
 
+/* ---------------- PODCASTS BY CATEGORY ---------------- */
+/* Returns podcasts from Podcast Index API filtered by category */
+
+exports.getPodcastsByCategory = async (category) => {
+  try {
+    // Use trending endpoint with category filter
+    const data = await fetchAPI(
+      `${BASE_URL}/podcasts/trending?max=30&cat=${encodeURIComponent(category)}`
+    );
+
+    return Promise.all(
+      (data.feeds || []).map(async (feed) => {
+        const episodeData = await fetchAPI(
+          `${BASE_URL}/episodes/byfeedid?id=${feed.id}&max=1`
+        );
+
+        const latest = episodeData.items?.[0] || null;
+
+        return {
+          id: feed.id,
+          title: feed.title,
+          description: feed.description || "",
+          image: feed.image || feed.artwork || "",
+          audio: latest?.enclosureUrl || null,
+          duration: latest?.duration || 0,
+          podcastName: feed.title,
+          author: feed.author || "",
+          feedUrl: feed.url || feed.originalUrl || "",
+        };
+      })
+    );
+  } catch (error) {
+    console.error("Error fetching podcasts by category:", error.message);
+    throw error;
+  }
+};
+
 /* ---------------- SEARCH PODCASTS ---------------- */
 
 exports.searchPodcasts = async (query) => {

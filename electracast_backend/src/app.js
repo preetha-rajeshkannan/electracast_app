@@ -51,6 +51,7 @@ app.use("/api/comments", require("./routes/comment.js"));
 app.use("/api/library", require("./routes/library"));
 app.use("/api/notifications", require("./routes/notificationRoutes"));
 app.use("/api/audiogram", require("./routes/audiogramRoutes"));
+app.use("/api/admin", require("./routes/adminStatsRoutes"));
 
 
 

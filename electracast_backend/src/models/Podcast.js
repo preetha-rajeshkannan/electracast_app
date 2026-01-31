@@ -11,6 +11,7 @@ const Podcast = sequelize.define("Podcast", {
   description: DataTypes.TEXT,
   coverImage: DataTypes.STRING,
   rssUrl: DataTypes.STRING,
+  isExternal: { type: DataTypes.BOOLEAN, defaultValue: false }, // Flag for external podcasts
 });
 
 module.exports = Podcast;

@@ -30,12 +30,34 @@ const UserNotification = sequelize.define(
             allowNull: true,
         },
         type: {
-            type: DataTypes.ENUM("info", "success", "warning", "error"),
+            type: DataTypes.ENUM("info", "success", "warning", "error", "message", "comment_like", "new_episode", "recommendation"),
             defaultValue: "info",
         },
         isRead: {
             type: DataTypes.BOOLEAN,
             defaultValue: false,
+        },
+        // Source user info for rich notifications
+        sourceUserId: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
+        sourceUserName: {
+            type: DataTypes.STRING(100),
+            allowNull: true,
+        },
+        sourceUserImage: {
+            type: DataTypes.STRING(500),
+            allowNull: true,
+        },
+        // Reference to related entity (conversation, episode, etc.)
+        referenceId: {
+            type: DataTypes.INTEGER,
+            allowNull: true,
+        },
+        referenceType: {
+            type: DataTypes.STRING(50),
+            allowNull: true,
         },
     },
     {
@@ -45,3 +67,4 @@ const UserNotification = sequelize.define(
 );
 
 module.exports = UserNotification;
+

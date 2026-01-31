@@ -6,13 +6,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 
@@ -31,7 +31,11 @@ export default function RssImportScreen({ navigation }: Props) {
     const trimmedUrl = rssUrl.trim();
 
     if (!trimmedUrl) {
-      Alert.alert("Missing RSS URL", "Please enter an RSS feed URL.");
+      Toast.show({
+        type: 'error',
+        text1: 'Missing RSS URL',
+        text2: 'Please enter an RSS feed URL.'
+      });
       return;
     }
 
@@ -43,7 +47,11 @@ export default function RssImportScreen({ navigation }: Props) {
       const token = await AsyncStorage.getItem("token");
 
       if (!token) {
-        Alert.alert("Session expired", "Please log in again.");
+        Toast.show({
+          type: 'error',
+          text1: 'Session expired',
+          text2: 'Please log in again.'
+        });
         return;
       }
 
@@ -68,18 +76,20 @@ export default function RssImportScreen({ navigation }: Props) {
 
       // ✅ Duplicate RSS feed
       if (err.response?.status === 409) {
-        Alert.alert(
-          "Already Imported",
-          "This podcast RSS feed has already been imported."
-        );
+        Toast.show({
+          type: 'info',
+          text1: 'Already Imported',
+          text2: 'This podcast RSS feed has already been imported.'
+        });
         return;
       }
 
       // ✅ Invalid RSS / server errors
-      Alert.alert(
-        "Import Failed",
-        err.response?.data?.message || "Failed to import RSS feed."
-      );
+      Toast.show({
+        type: 'error',
+        text1: 'Import Failed',
+        text2: err.response?.data?.message || "Failed to import RSS feed."
+      });
     } finally {
       setLoading(false);
     }

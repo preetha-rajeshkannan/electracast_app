@@ -118,8 +118,8 @@ const ReportsAnalytics = () => {
                 <div className="chart-container">
                     <div className="chart-header">
                         <div className="chart-stats">
-                            <span className="chart-value-main">300</span>
-                            <span className="chart-trend">16.5% ↗</span>
+                            <span className="chart-value-main">{overview.totalActivity}</span>
+                            <span className="chart-trend">{overview.totalActivityChange} ↗</span>
                         </div>
                         <div className="chart-filters" onClick={() => setShowFilters(!showFilters)}>
                             <span>{timeRange === '7d' ? 'Last 7 Days' : timeRange === '30d' ? 'Last 30 Days' : 'Last 90 Days'}</span>
@@ -145,47 +145,77 @@ const ReportsAnalytics = () => {
                     </div>
 
                     <div className="chart-visual">
-                        <svg viewBox="0 0 500 200" className="main-chart">
-                            <defs>
-                                <linearGradient id="chartGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                                    <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.8" />
-                                    <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
-                                </linearGradient>
-                            </defs>
-                            {/* Grid Lines */}
-                            <line x1="0" y1="0" x2="500" y2="0" className="grid-line" />
-                            <line x1="0" y1="50" x2="500" y2="50" className="grid-line" />
-                            <line x1="0" y1="100" x2="500" y2="100" className="grid-line" />
-                            <line x1="0" y1="150" x2="500" y2="150" className="grid-line" />
+                        {overview.chartData && overview.chartData.length > 0 ? (
+                            <svg viewBox="0 0 500 200" className="main-chart">
+                                <defs>
+                                    <linearGradient id="chartGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.8" />
+                                        <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
+                                    </linearGradient>
+                                </defs>
+                                {/* Grid Lines */}
+                                <line x1="0" y1="0" x2="500" y2="0" className="grid-line" />
+                                <line x1="0" y1="50" x2="500" y2="50" className="grid-line" />
+                                <line x1="0" y1="100" x2="500" y2="100" className="grid-line" />
+                                <line x1="0" y1="150" x2="500" y2="150" className="grid-line" />
 
-                            <text x="-30" y="5" className="chart-axis-label">500</text>
-                            <text x="-30" y="55" className="chart-axis-label">250</text>
-                            <text x="-30" y="105" className="chart-axis-label">100</text>
-                            <text x="-30" y="155" className="chart-axis-label">0</text>
+                                {(() => {
+                                    const data = overview.chartData;
+                                    const maxVal = Math.max(...data.map(d => d.value), 1);
+                                    const width = 500;
+                                    const height = 150;
+                                    const stepX = width / (data.length - 1 || 1);
 
-                            {/* Data Path Area */}
-                            <path
-                                d="M 0 150 L 50 140 L 100 130 L 150 100 L 200 145 L 250 135 L 300 30 L 350 150 L 400 150 L 450 100 L 500 150 V 200 H 0 Z"
-                                fill="url(#chartGradient)"
-                                className="chart-area"
-                            />
+                                    // Generate Y-axis labels based on actual max
+                                    const yLabels = [maxVal, Math.round(maxVal * 0.66), Math.round(maxVal * 0.33), 0];
 
-                            {/* Data Path Line */}
-                            <path
-                                d="M 0 150 L 50 140 L 100 130 L 150 100 L 200 145 L 250 135 L 300 30 L 350 150 L 400 150 L 450 100 L 500 150"
-                                fill="none"
-                                stroke="var(--accent-primary)"
-                                strokeWidth="3"
-                                className="chart-path"
-                            />
+                                    // Generate path coordinates
+                                    const points = data.map((d, i) => {
+                                        const x = i * stepX;
+                                        const y = height - (d.value / maxVal) * height;
+                                        return `${x} ${y}`;
+                                    });
 
-                            {/* Vertical Dashed Lines */}
-                            <line x1="50" y1="0" x2="50" y2="150" className="vertical-grid" strokeDasharray="4" />
-                            <line x1="150" y1="0" x2="150" y2="150" className="vertical-grid" strokeDasharray="4" />
-                            <line x1="250" y1="0" x2="250" y2="150" className="vertical-grid" strokeDasharray="4" />
-                            <line x1="350" y1="0" x2="350" y2="150" className="vertical-grid" strokeDasharray="4" />
-                            <line x1="450" y1="0" x2="450" y2="150" className="vertical-grid" strokeDasharray="4" />
-                        </svg>
+                                    const linePath = `M ${points.join(' L ')}`;
+                                    const areaPath = `M ${points.join(' L ')} V ${height} H 0 Z`;
+
+                                    return (
+                                        <>
+                                            {/* Y-axis labels */}
+                                            <text x="-10" y="5" className="chart-axis-label">{yLabels[0]}</text>
+                                            <text x="-10" y="55" className="chart-axis-label">{yLabels[1]}</text>
+                                            <text x="-10" y="105" className="chart-axis-label">{yLabels[2]}</text>
+                                            <text x="-10" y="155" className="chart-axis-label">{yLabels[3]}</text>
+
+                                            {/* Data Path Area */}
+                                            <path d={areaPath} fill="url(#chartGradient)" className="chart-area" />
+
+                                            {/* Data Path Line */}
+                                            <path d={linePath} fill="none" stroke="var(--accent-primary)" strokeWidth="3" className="chart-path" />
+
+                                            {/* Data points */}
+                                            {data.map((d, i) => {
+                                                const x = i * stepX;
+                                                const y = height - (d.value / maxVal) * height;
+                                                return (
+                                                    <circle key={i} cx={x} cy={y} r="4" fill="var(--accent-primary)" stroke="var(--bg-primary)" strokeWidth="2" />
+                                                );
+                                            })}
+
+                                            {/* Vertical grid lines */}
+                                            {data.map((_, i) => {
+                                                const x = i * stepX;
+                                                return <line key={i} x1={x} y1="0" x2={x} y2="150" className="vertical-grid" strokeDasharray="4" />;
+                                            })}
+                                        </>
+                                    );
+                                })()}
+                            </svg>
+                        ) : (
+                            <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
+                                No chart data available
+                            </div>
+                        )}
 
                         <div className="chart-x-axis">
                             {overview.chartData && overview.chartData.map((d, i) => (
@@ -195,8 +225,8 @@ const ReportsAnalytics = () => {
                     </div>
 
                     <div className="chart-footer">
-                        <span className="badge-default">• Default</span>
-                        <span className="visitor-count">10k visitors</span>
+                        <span className="badge-default">• Activity Trend</span>
+                        <span className="visitor-count">{overview.totalActivity} total actions</span>
                     </div>
                 </div>
             </div>

@@ -5,7 +5,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -17,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import { API_BASE_URL } from "../config/api";
 
@@ -50,7 +50,12 @@ export default function SignupScreen({ navigation }: Props) {
     setEmailError("");
     if (!name || !email || !password) {
       if (!email) setEmailError("Email is required");
-      return Alert.alert("Error", "Please fill all fields");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Please fill all fields'
+      });
+      return;
     }
 
     if (!validateEmail(email)) {
@@ -67,7 +72,11 @@ export default function SignupScreen({ navigation }: Props) {
         { name, email, password, role },
         { headers: { "Content-Type": "application/json" } }
       );
-      Alert.alert("Success", res.data.message || res.data.msg);
+      Toast.show({
+        type: 'success',
+        text1: 'Success',
+        text2: res.data.message || res.data.msg
+      });
       // Navigate to OTP verification screen
       navigation.navigate("VerifyEmail", { email });
     } catch (err: any) {
@@ -80,7 +89,11 @@ export default function SignupScreen({ navigation }: Props) {
       ) {
         setEmailError(serverError);
       } else {
-        Alert.alert("Error", serverError);
+        Toast.show({
+          type: 'error',
+          text1: 'Error',
+          text2: serverError
+        });
       }
     } finally {
       setIsLoading(false);

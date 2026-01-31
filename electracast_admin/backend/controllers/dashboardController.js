@@ -1,13 +1,23 @@
 import SocialPost from '../models/SocialPost.js';
 import User from '../models/User.js';
 import SystemLog from '../models/SystemLog.js';
+import Like from '../models/Like.js';
+import EpisodeLike from '../models/EpisodeLike.js';
+import Bookmark from '../models/Bookmark.js';
+import Comment from '../models/Comment.js';
 
 export const getStats = async (req, res) => {
     try {
         const podcastersCount = await User.count({ where: { role: 'Podcaster' } });
         const listenersCount = await User.count({ where: { role: 'Listener' } });
         const activeUsersCount = await User.count({ where: { isVerified: true } });
-        const activityCount = await SystemLog.count();
+
+        // Calculate Total Activity from likes + bookmarks + comments (same as Content page)
+        const podcastLikes = await Like.count();
+        const episodeLikes = await EpisodeLike.count();
+        const bookmarks = await Bookmark.count();
+        const comments = await Comment.count();
+        const activityCount = podcastLikes + episodeLikes + bookmarks + comments;
 
         res.json({
             podcasters: podcastersCount,

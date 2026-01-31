@@ -26,6 +26,9 @@ const SystemLog = sequelize.define('SystemLog', {
         type: DataTypes.DATE,
         defaultValue: DataTypes.NOW
     }
+}, {
+    tableName: 'system_logs',
+    timestamps: true
 });
 
 export default SystemLog;

@@ -163,3 +163,21 @@ export const createNotification = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
+
+export const getUnreadCount = async (req, res) => {
+    try {
+        // Count notifications created in the last 24 hours that haven't been "read" (openRate = 0)
+        const count = await Notification.count({
+            where: {
+                openRate: 0,
+                createdAt: {
+                    [Op.gte]: new Date(Date.now() - 24 * 60 * 60 * 1000)
+                }
+            }
+        });
+
+        res.json({ unreadCount: count });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};

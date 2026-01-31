@@ -5,7 +5,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
     ActivityIndicator,
-    Alert,
     Image,
     StyleSheet,
     Text,
@@ -13,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import { API_BASE_URL } from "../config/api";
 
@@ -24,7 +24,12 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
 
     const handleSubmit = async () => {
         if (!email) {
-            return Alert.alert("Error", "Please enter your email address");
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Please enter your email address'
+            });
+            return;
         }
 
         setLoading(true);
@@ -34,15 +39,20 @@ export default function ForgotPasswordScreen({ navigation }: Props) {
             });
 
             if (res.data.success) {
-                Alert.alert("Success", "OTP has been sent to your email");
+                Toast.show({
+                    type: 'success',
+                    text1: 'Success',
+                    text2: 'OTP has been sent to your email'
+                });
                 navigation.navigate("ForgotPasswordVerify", { email: email.toLowerCase() });
             }
         } catch (err: any) {
             console.error("Forgot password error:", err);
-            Alert.alert(
-                "Error",
-                err.response?.data?.message || "Failed to process request"
-            );
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: err.response?.data?.message || "Failed to process request"
+            });
         } finally {
             setLoading(false);
         }

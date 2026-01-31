@@ -30,8 +30,17 @@ exports.signup = async (req, res) => {
       // return res.status(400).json({ success: false, message: "Invalid email address" });
     }
 
-    const existingUser = await User.findOne({ where: { email } });
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingUser = await User.findOne({ where: { email: normalizedEmail } });
     if (existingUser) {
+      // Check if user is blocked - prevent re-registration
+      if (existingUser.status === 'blocked') {
+        return res.status(403).json({
+          success: false,
+          message: "This email address is not allowed to register.",
+        });
+      }
       return res
         .status(409)
         .json({ success: false, message: "User already exists" });
@@ -52,7 +61,7 @@ exports.signup = async (req, res) => {
 
     const user = await User.create({
       name,
-      email,
+      email: normalizedEmail,
       password: hashedPassword,
       role: userRole,
       verificationCode,
@@ -75,12 +84,12 @@ exports.signup = async (req, res) => {
     } catch (emailError) {
       console.error("Failed to send verification email:", emailError);
 
-      // Rollback: Delete the user if email failed to send
-      await user.destroy();
-
-      return res.status(400).json({
-        success: false,
-        message: "Failed to send verification code. Please check if your email is valid.",
+      // We keep the user record even if email failed to send.
+      // The user can then use the 'resend code' feature or contact support.
+      return res.status(201).json({
+        success: true,
+        message: "Account created, but we couldn't send the verification email. Please check your settings or contact support.",
+        debugCode: process.env.NODE_ENV === 'development' ? verificationCode : undefined
       });
     }
   } catch (error) {
@@ -94,8 +103,9 @@ exports.verifyEmail = async (req, res) => {
   try {
     const { email, code } = req.body;
 
+    const normalizedEmail = email.trim().toLowerCase();
     const user = await User.findOne({
-      where: { email: email.toLowerCase() },
+      where: { email: normalizedEmail },
     });
 
     if (!user) {
@@ -169,8 +179,9 @@ exports.login = async (req, res) => {
       });
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
     const user = await User.findOne({
-      where: { email: email.trim().toLowerCase() },
+      where: { email: normalizedEmail },
     });
 
     if (!user) {
@@ -185,6 +196,30 @@ exports.login = async (req, res) => {
         success: false,
         message: "Please verify your email before logging in",
       });
+    }
+
+    // 🔒 Check if user is blocked
+    if (user.status === 'blocked') {
+      return res.status(403).json({
+        success: false,
+        message: "This account has been permanently blocked. Contact support for assistance.",
+      });
+    }
+
+    // 🔒 Check if user is suspended
+    if (user.status === 'suspended') {
+      if (user.suspendedUntil && user.suspendedUntil > new Date()) {
+        const suspendedUntilDate = new Date(user.suspendedUntil).toLocaleDateString();
+        return res.status(403).json({
+          success: false,
+          message: `Your account is suspended until ${suspendedUntilDate}. Please try again later.`,
+        });
+      } else {
+        // Suspension expired, auto-activate user
+        user.status = 'active';
+        user.suspendedUntil = null;
+        await user.save();
+      }
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
@@ -245,10 +280,7 @@ exports.getMe = async (req, res) => {
     res.set("Cache-Control", "no-store");
 
     const profileImage = req.user.profileImage;
-    const fullProfileImage = (profileImage && profileImage.startsWith("/uploads/"))
-      ? `${req.protocol}://${req.get("host")}${profileImage}`
-      : profileImage;
-
+    // Return relative path. Frontend will normalize this.
     return res.status(200).json({
       success: true,
       user: {
@@ -256,7 +288,7 @@ exports.getMe = async (req, res) => {
         name: req.user.name,
         email: req.user.email,
         role: req.user.role,
-        profileImage: fullProfileImage,
+        profileImage: profileImage,
       },
     });
   } catch (err) {
@@ -269,7 +301,6 @@ exports.getMe = async (req, res) => {
 exports.updateProfileImage = async (req, res) => {
   try {
     const relativePath = `/uploads/${req.file.filename}`;
-    const fullUrl = `${req.protocol}://${req.get("host")}${relativePath}`;
 
     await User.update(
       { profileImage: relativePath },
@@ -278,7 +309,7 @@ exports.updateProfileImage = async (req, res) => {
 
     return res.json({
       success: true,
-      image: fullUrl,
+      image: relativePath,
     });
   } catch (err) {
     res.status(500).json({ message: "Image upload failed" });
@@ -294,7 +325,8 @@ exports.forgotPassword = async (req, res) => {
       return res.status(400).json({ success: false, message: "Email is required" });
     }
 
-    const user = await User.findOne({ where: { email: email.toLowerCase() } });
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ where: { email: normalizedEmail } });
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
@@ -368,7 +400,8 @@ exports.verifyResetCode = async (req, res) => {
       return res.status(400).json({ success: false, message: "Email and code are required" });
     }
 
-    const user = await User.findOne({ where: { email: email.toLowerCase() } });
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ where: { email: normalizedEmail } });
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }

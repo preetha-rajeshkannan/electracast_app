@@ -21,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import BottomNavbar from "../../components/ui/BottomNavbar";
 import { useAudioPlayer } from "../../src/context/AudioPlayerContext";
@@ -116,7 +117,11 @@ const NowPlayingScreen = ({ navigation }: Props) => {
       }
     } catch (err) {
       console.error("Failed to post comment", err);
-      Alert.alert("Error", "Failed to post comment. Please login first.");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to post comment. Please login first.'
+      });
     }
   };
 
@@ -142,7 +147,11 @@ const NowPlayingScreen = ({ navigation }: Props) => {
         // dismissed
       }
     } catch (error: any) {
-      Alert.alert(error.message);
+      Toast.show({
+        type: 'error',
+        text1: 'Share Error',
+        text2: error.message
+      });
     }
   };
 

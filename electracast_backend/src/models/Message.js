@@ -22,6 +22,14 @@ const Message = sequelize.define("Message", {
     type: DataTypes.BOOLEAN,
     defaultValue: false,
   },
+  deletedByPodcaster: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
+  deletedByListener: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
 });
 
 module.exports = Message;

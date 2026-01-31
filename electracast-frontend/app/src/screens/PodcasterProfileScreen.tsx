@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 import { PodcasterProfileSkeleton } from "../../components/ui/SkeletonLayouts";
 import { API_BASE_URL } from "../config/api";
@@ -23,6 +24,25 @@ export default function PodcasterProfileScreen({ navigation }: any) {
   const [ownedCommunity, setOwnedCommunity] = useState<any>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+
+  /* 🛠️ URL NORMALIZATION */
+  const getFullImageUrl = (path: string | null) => {
+    if (!path) return null;
+    if (
+      path.startsWith('http://') ||
+      path.startsWith('https://') ||
+      path.startsWith('file://') ||
+      path.startsWith('content://') ||
+      path.startsWith('data:')
+    ) {
+      if (path.includes('localhost') || path.includes('127.0.0.1')) {
+        return path.replace(/http:\/\/(localhost|127\.0\.0\.1):[0-9]+/, API_BASE_URL);
+      }
+      return path;
+    }
+    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    return `${API_BASE_URL}/${cleanPath}`;
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -36,7 +56,13 @@ export default function PodcasterProfileScreen({ navigation }: any) {
               headers: { Authorization: `Bearer ${token}` },
             }
           );
-          setData(res.data);
+
+          // Normalize URLs in fetched data
+          const profileData = res.data;
+          if (profileData.coverImage) profileData.coverImage = getFullImageUrl(profileData.coverImage);
+          if (profileData.logo) profileData.logo = getFullImageUrl(profileData.logo);
+
+          setData(profileData);
 
           // Check for owned community
           const userStr = await AsyncStorage.getItem("user");
@@ -98,7 +124,7 @@ export default function PodcasterProfileScreen({ navigation }: any) {
 
       const responseData = await res.json();
       if (responseData?.image) {
-        setData({ ...data, coverImage: responseData.image });
+        setData({ ...data, coverImage: getFullImageUrl(responseData.image) });
       }
     } catch (err) {
       console.error("Cover image upload failed", err);
@@ -138,7 +164,7 @@ export default function PodcasterProfileScreen({ navigation }: any) {
 
       const responseData = await res.json();
       if (responseData?.image) {
-        setData({ ...data, logo: responseData.image });
+        setData({ ...data, logo: getFullImageUrl(responseData.image) });
       }
     } catch (err) {
       console.error("Logo upload failed", err);
@@ -297,6 +323,11 @@ export default function PodcasterProfileScreen({ navigation }: any) {
             style={styles.logout}
             onPress={() => {
               AsyncStorage.clear();
+              Toast.show({
+                type: 'success',
+                text1: 'Signed Out',
+                text2: 'You have been logged out successfully.'
+              });
               navigation.dispatch(
                 CommonActions.reset({
                   index: 0,

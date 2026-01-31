@@ -15,6 +15,7 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import { ProfileSkeleton } from "../../components/ui/SkeletonLayouts";
 import { API_BASE_URL } from "../config/api";
@@ -49,6 +50,27 @@ const ProfileScreen = ({ navigation }: Props) => {
   }, [navigation]);
 
 
+  /* 🛠️ URL NORMALIZATION */
+  const getFullImageUrl = (path: string | null) => {
+    if (!path) return null;
+    if (
+      path.startsWith('http://') ||
+      path.startsWith('https://') ||
+      path.startsWith('file://') ||
+      path.startsWith('content://') ||
+      path.startsWith('data:')
+    ) {
+      // If it contains localhost, replace with correct base URL for device
+      if (path.includes('localhost') || path.includes('127.0.0.1')) {
+        return path.replace(/http:\/\/(localhost|127\.0\.0\.1):[0-9]+/, API_BASE_URL);
+      }
+      return path;
+    }
+    // Prepend API_BASE_URL to relative paths
+    const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    return `${API_BASE_URL}/${cleanPath}`;
+  };
+
   /* 🔥 LOAD PROFILE */
   const loadProfile = async () => {
     try {
@@ -66,35 +88,7 @@ const ProfileScreen = ({ navigation }: Props) => {
       }
 
       if (data?.user?.profileImage) {
-        console.log('[ProfileScreen] ===== RAW VALUE FROM API =====');
-        console.log('[ProfileScreen] Raw profileImage:', data.user.profileImage);
-        console.log('[ProfileScreen] Type:', typeof data.user.profileImage);
-
-        let imagePath = data.user.profileImage;
-
-        // WORKAROUND: Fix doubled URLs from backend bug
-        const doubledPrefix = `${API_BASE_URL}${API_BASE_URL}`;
-        if (imagePath.startsWith(doubledPrefix)) {
-          console.log('[ProfileScreen] Detected doubled URL, fixing...');
-          imagePath = imagePath.replace(doubledPrefix, API_BASE_URL);
-        }
-
-        let imageUrl;
-
-        console.log('[ProfileScreen] After fix - imagePath:', imagePath);
-        console.log('[ProfileScreen] Starts with http://:', imagePath.startsWith('http://'));
-        console.log('[ProfileScreen] Starts with https://:', imagePath.startsWith('https://'));
-
-        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-          imageUrl = imagePath;
-          console.log('[ProfileScreen] Using as full URL');
-        } else {
-          // Remove leading slash to avoid double slashes
-          imagePath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
-          imageUrl = `${API_BASE_URL}/${imagePath}`;
-          console.log('[ProfileScreen] Constructed URL from relative path');
-        }
-
+        const imageUrl = getFullImageUrl(data.user.profileImage);
         console.log('[ProfileScreen] Final image URL:', imageUrl);
         setProfileImage(`${imageUrl}?v=${Date.now()}`);
       }
@@ -138,17 +132,7 @@ const ProfileScreen = ({ navigation }: Props) => {
       const data = await res.json();
 
       if (data?.image) {
-        let imagePath = data.image;
-        let imageUrl;
-
-        if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-          imageUrl = imagePath;
-        } else {
-          // Remove leading slash to avoid double slashes
-          imagePath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
-          imageUrl = `${API_BASE_URL}/${imagePath}`;
-        }
-
+        const imageUrl = getFullImageUrl(data.image);
         console.log('[ProfileScreen] Uploaded image URL:', imageUrl);
         setProfileImage(`${imageUrl}?v=${Date.now()}`);
       }
@@ -163,27 +147,27 @@ const ProfileScreen = ({ navigation }: Props) => {
     await stop();
     try {
       await AsyncStorage.removeItem("token");
-      await AsyncStorage.removeItem("user"); // optional, if you store user
+      await AsyncStorage.removeItem("user");
+
+      Toast.show({
+        type: 'success',
+        text1: 'Signed Out',
+        text2: 'You have been logged out successfully.'
+      });
 
       navigation.reset({
         index: 0,
         routes: [{ name: "Login" }],
       });
     } catch (err) {
-      Alert.alert("Error", "Failed to log out. Please try again.");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to log out. Please try again.'
+      });
     }
   };
 
-  const confirmLogout = () => {
-    Alert.alert(
-      "Logout",
-      "Are you sure you want to log out?",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Logout", style: "destructive", onPress: handleLogout },
-      ]
-    );
-  };
 
   const handleMenuPress = (action: string) => {
     switch (action) {
@@ -202,7 +186,11 @@ const ProfileScreen = ({ navigation }: Props) => {
       case "activity":
       case "time":
       case "blocked":
-        Alert.alert("Coming Soon", "This feature is under development.");
+        Toast.show({
+          type: 'info',
+          text1: 'Coming Soon',
+          text2: 'This feature is under development.'
+        });
         break;
     }
   };
@@ -263,7 +251,7 @@ const ProfileScreen = ({ navigation }: Props) => {
           ) : (
             <>
               <Text style={styles.name}>{username}</Text>
-              <Text style={styles.subtitle}>Listener</Text>
+              <Text style={styles.subtitle}>{username ? "Listener" : ""}</Text>
             </>
           )}
         </View>
@@ -324,7 +312,7 @@ const ProfileScreen = ({ navigation }: Props) => {
           <View style={styles.logoutContainer}>
             <TouchableOpacity
               style={styles.logoutButton}
-              onPress={confirmLogout}
+              onPress={handleLogout}
               accessibilityLabel="Logout from account"
               accessibilityRole="button"
             >

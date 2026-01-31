@@ -133,8 +133,8 @@ const LibraryScreen = ({ navigation }: any) => {
     return (
         <View style={styles.container}>
             <LinearGradient colors={['#1a1a1a', '#000']} style={StyleSheet.absoluteFill} />
-            <SafeAreaView style={{ flex: 1, paddingTop: insets.top }}>
-                <View style={styles.header}>
+            <SafeAreaView style={{ flex: 1 }}>
+                <View style={[styles.header, { marginTop: insets.top + 10 }]}>
                     <Text style={styles.headerTitle}>Your Library</Text>
                 </View>
 
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     },
     headerTitle: {
         color: '#fff',
-        fontSize: 28,
+        fontSize: 24,
         fontWeight: '900',
     },
     tabBar: {

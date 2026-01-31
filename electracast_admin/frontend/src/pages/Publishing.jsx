@@ -6,6 +6,7 @@ import "./Publishing.css";
 import instagramLogo from "../assets/images/instagram.png";
 import linkedinLogo from "../assets/images/linkedin.png";
 import tiktokLogo from "../assets/images/tiktok.png";
+import youtubeLogo from "../assets/images/youtube.png";
 import blueskyLogo from "../assets/images/bluesky.png";
 import facebookLogo from "../assets/images/facebook.png";
 import twitterLogo from "../assets/images/twitter.png";
@@ -17,7 +18,7 @@ export default function Publishing() {
     const [stats, setStats] = useState({
         instagram: 0,
         linkedin: 0,
-        tiktok: 0,
+        youtube: 0,
         bluesky: 0,
         facebook: 0,
         twitter: 0
@@ -85,12 +86,12 @@ export default function Publishing() {
                 </div>
 
                 <div className="publishing-stat-card">
-                    <div className="publishing-stat-icon tiktok">
-                        <img src={tiktokLogo} alt="TikTok" />
+                    <div className="publishing-stat-icon youtube">
+                        <img src={youtubeLogo} alt="YouTube" />
                     </div>
                     <div className="publishing-stat-info">
-                        <div className="publishing-stat-value">{stats.tiktok}</div>
-                        <div className="publishing-stat-label">Tik Tok</div>
+                        <div className="publishing-stat-value">{stats.youtube}</div>
+                        <div className="publishing-stat-label">YouTube</div>
                     </div>
                 </div>
 

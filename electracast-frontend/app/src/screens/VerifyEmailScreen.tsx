@@ -4,7 +4,6 @@ import axios from "axios";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import {
-  Alert,
   Image,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import { API_BASE_URL } from "../config/api";
 
@@ -34,7 +34,12 @@ export default function VerifyEmailScreen({ route, navigation }: Props) {
   const handleVerify = async () => {
     const code = otp.join("");
     if (code.length < 6) {
-      return Alert.alert("Error", "Please enter full OTP");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Please enter full OTP'
+      });
+      return;
     }
 
     try {
@@ -60,10 +65,11 @@ export default function VerifyEmailScreen({ route, navigation }: Props) {
       });
     } catch (err: any) {
       console.error("Verify error:", err);
-      Alert.alert(
-        "Error",
-        err.response?.data?.message || err.message || "Verification failed"
-      );
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: err.response?.data?.message || err.message || "Verification failed"
+      });
     }
   };
 
@@ -72,7 +78,11 @@ export default function VerifyEmailScreen({ route, navigation }: Props) {
 
 
   const handleResend = () => {
-    Alert.alert("Info", "Verification code resent!");
+    Toast.show({
+      type: 'info',
+      text1: 'Info',
+      text2: 'Verification code resent!'
+    });
   };
 
   return (

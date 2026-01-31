@@ -4,7 +4,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
     ActivityIndicator,
-    Alert,
     Clipboard,
     ScrollView,
     StyleSheet,
@@ -13,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 import { generatePodcastContent } from "../services/geminiService";
@@ -32,7 +32,11 @@ export default function AIContentGeneratorScreen({ navigation }: Props) {
 
     const handleGenerate = async () => {
         if (!description.trim()) {
-            Alert.alert("Input Required", "Please describe your episode first.");
+            Toast.show({
+                type: 'error',
+                text1: 'Input Required',
+                text2: 'Please describe your episode first.'
+            });
             return;
         }
 
@@ -45,10 +49,11 @@ export default function AIContentGeneratorScreen({ navigation }: Props) {
             setIsGenerated(true);
         } catch (error: any) {
             console.error("Content generation failed:", error);
-            Alert.alert(
-                "Generation Failed",
-                error.message || "An unexpected error occurred. Please check your API key and try again."
-            );
+            Toast.show({
+                type: 'error',
+                text1: 'Generation Failed',
+                text2: error.message || "An unexpected error occurred. Please check your API key and try again."
+            });
         } finally {
             setIsGenerating(false);
         }
@@ -56,7 +61,11 @@ export default function AIContentGeneratorScreen({ navigation }: Props) {
 
     const copyToClipboard = (text: string, label: string) => {
         Clipboard.setString(text);
-        Alert.alert("Copied!", `${label} has been copied to your clipboard.`);
+        Toast.show({
+            type: 'success',
+            text1: 'Copied!',
+            text2: `${label} has been copied to your clipboard.`
+        });
     };
 
     return (

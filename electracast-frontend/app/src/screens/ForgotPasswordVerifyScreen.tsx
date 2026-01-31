@@ -3,7 +3,6 @@ import axios from "axios";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useRef, useState } from "react";
 import {
-    Alert,
     Image,
     StyleSheet,
     Text,
@@ -11,6 +10,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import { API_BASE_URL } from "../config/api";
 
@@ -33,7 +33,12 @@ export default function ForgotPasswordVerifyScreen({ route, navigation }: Props)
     const handleVerify = async () => {
         const code = otp.join("");
         if (code.length < 6) {
-            return Alert.alert("Error", "Please enter full OTP");
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Please enter full OTP'
+            });
+            return;
         }
 
         try {
@@ -48,10 +53,11 @@ export default function ForgotPasswordVerifyScreen({ route, navigation }: Props)
             }
         } catch (err: any) {
             console.error("Verify error:", err);
-            Alert.alert(
-                "Error",
-                err.response?.data?.message || "Verification failed. Please check the code."
-            );
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: err.response?.data?.message || "Verification failed. Please check the code."
+            });
         }
     };
 
@@ -60,9 +66,17 @@ export default function ForgotPasswordVerifyScreen({ route, navigation }: Props)
             await axios.post(`${API_BASE_URL}/api/auth/forgot-password`, {
                 email: email.toLowerCase(),
             });
-            Alert.alert("Success", "Verification code resent!");
+            Toast.show({
+                type: 'success',
+                text1: 'Success',
+                text2: 'Verification code resent!'
+            });
         } catch (err: any) {
-            Alert.alert("Error", "Failed to resend code");
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Failed to resend code'
+            });
         }
     };
 

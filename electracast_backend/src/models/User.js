@@ -59,6 +59,16 @@ const User = sequelize.define(
       defaultValue: false,
     },
 
+    // 🔹 USER STATUS (for admin moderation)
+    status: {
+      type: DataTypes.ENUM("active", "suspended", "blocked"),
+      defaultValue: "active",
+    },
+    suspendedUntil: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+
     // 🔹 ONBOARDING FLAGS
     profileCompleted: {
       type: DataTypes.BOOLEAN,

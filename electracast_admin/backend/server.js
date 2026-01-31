@@ -48,14 +48,31 @@ app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
 });
 
-// Database Sync
-const PORT = process.env.PORT || 5000;
+// Database Sync with retry logic for deadlock handling
+const PORT = process.env.PORT || 5001;
 
-sequelize.sync({ alter: true }).then(() => {
-    console.log('Database connected and synced');
+const syncWithRetry = async (retries = 3, delay = 2000) => {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+            // Use sync() without alter to avoid conflicts with main backend
+            await sequelize.sync();
+            console.log('Database connected and synced');
+            return true;
+        } catch (err) {
+            if ((err.parent?.code === 'ER_LOCK_DEADLOCK' || err.original?.code === 'ER_LOCK_DEADLOCK') && attempt < retries) {
+                console.log(`Deadlock detected, retrying in ${delay}ms... (attempt ${attempt}/${retries})`);
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            } else {
+                throw err;
+            }
+        }
+    }
+};
+
+syncWithRetry().then(() => {
     const server = app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
-        // Keep process alive hack for debugging
         setInterval(() => { }, 10000);
     });
 }).catch(err => {

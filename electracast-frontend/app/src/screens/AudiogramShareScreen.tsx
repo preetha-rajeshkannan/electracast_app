@@ -17,6 +17,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import io from "socket.io-client";
 import { RootStackParamList } from "../../App";
@@ -289,7 +290,11 @@ const AudiogramShareScreen = ({ route, navigation }: Props) => {
 
     const handlePublish = async () => {
         if (selectedPlatforms.length === 0) {
-            Alert.alert("Select Platforms", "Please select at least one platform to share.");
+            Toast.show({
+                type: 'error',
+                text1: 'Select Platforms',
+                text2: 'Please select at least one platform to share.'
+            });
             return;
         }
 
@@ -382,15 +387,20 @@ const AudiogramShareScreen = ({ route, navigation }: Props) => {
                 .map(id => PLATFORMS.find(p => p.id === id)?.name)
                 .join(", ");
 
-            Alert.alert(
-                "Success! 🎉",
-                `Your audiogram has been shared to: ${platformNames}`,
-                [{ text: "OK", onPress: () => navigation.navigate("PodcasterHome") }]
-            );
+            Toast.show({
+                type: 'success',
+                text1: 'Success! 🎉',
+                text2: `Your audiogram has been shared to: ${platformNames}`
+            });
+            navigation.navigate("PodcasterHome");
         } catch (error: any) {
             console.error("Publish error:", error.response?.data || error.message);
             const errMsg = error.response?.data?.error || error.response?.data?.message || error.message;
-            Alert.alert("Publishing Failed", `Error: ${errMsg}`);
+            Toast.show({
+                type: 'error',
+                text1: 'Publishing Failed',
+                text2: `Error: ${errMsg}`
+            });
         } finally {
             setIsPublishing(false);
         }

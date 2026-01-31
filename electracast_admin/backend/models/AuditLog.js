@@ -27,6 +27,9 @@ const AuditLog = sequelize.define('AuditLog', {
         type: DataTypes.DATE,
         defaultValue: DataTypes.NOW
     }
+}, {
+    tableName: 'audit_logs',
+    timestamps: true
 });
 
 export default AuditLog;

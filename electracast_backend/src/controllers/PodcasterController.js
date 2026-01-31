@@ -29,7 +29,7 @@ const getRelativeUrl = (url) => {
 exports.updateProfile = async (req, res) => {
   try {
     const userId = req.user.id; // from auth middleware
-    const { username, bio, coverImage, logo } = req.body;
+    const { username, bio, profileImage, coverImage, logo } = req.body;
 
     const user = await User.findByPk(userId);
     if (!user) {
@@ -39,6 +39,7 @@ exports.updateProfile = async (req, res) => {
     await user.update({
       username,
       bio,
+      profileImage: getRelativeUrl(profileImage),
       coverImage: getRelativeUrl(coverImage),
       logo: getRelativeUrl(logo),
       profileCompleted: true, // 🔥 IMPORTANT
@@ -97,6 +98,7 @@ exports.getProfile = async (req, res) => {
   res.json({
     username: user.username,
     bio: user.bio,
+    profileImage: getAbsoluteUrl(req, user.profileImage),
     coverImage: getAbsoluteUrl(req, user.coverImage),
     logo: getAbsoluteUrl(req, user.logo),
     themeColor: user.themeColor,
@@ -166,6 +168,25 @@ exports.updateLogoImage = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ message: "Logo upload failed" });
+  }
+};
+
+exports.updateProfileImage = async (req, res) => {
+  try {
+    const relativePath = `/uploads/${req.file.filename}`;
+    const fullUrl = `${req.protocol}://${req.get("host")}${relativePath}`;
+
+    await User.update(
+      { profileImage: relativePath },
+      { where: { id: req.user.id } }
+    );
+
+    return res.json({
+      success: true,
+      image: fullUrl,
+    });
+  } catch (err) {
+    res.status(500).json({ message: "Profile image upload failed" });
   }
 };
 

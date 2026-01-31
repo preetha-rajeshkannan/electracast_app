@@ -14,6 +14,7 @@ const {
     getMyPodcastsCategorized,
     updateCoverImage,
     updateLogoImage,
+    updateProfileImage,
     updateSocialConnections,
     createGetLateProfile,
     getGetLateProfile,
@@ -40,6 +41,7 @@ router.get("/my-podcasts/categorized", auth, getMyPodcastsCategorized);
 router.get("/my-podcasts", auth, getMyPodcasts);
 router.post("/upload-cover", auth, upload.single("image"), updateCoverImage);
 router.post("/upload-logo", auth, upload.single("image"), updateLogoImage);
+router.post("/upload-profile", auth, upload.single("image"), updateProfileImage);
 router.put("/social-connections", auth, updateSocialConnections);
 router.post("/create-getlate-profile", auth, createGetLateProfile);
 

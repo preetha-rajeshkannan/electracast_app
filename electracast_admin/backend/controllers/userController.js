@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import AuditLog from '../models/AuditLog.js';
 import { Op } from 'sequelize';
 
 export const getUsers = async (req, res) => {
@@ -38,10 +39,10 @@ export const getUsers = async (req, res) => {
             // Podcasters have username, Listeners might not.
             handle: u.username ? `@${u.username}` : (u.name ? u.name.replace(/\s+/g, '').toLowerCase() : 'user'),
             avatar: u.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=random`,
-            location: 'Unknown', // Not in DB
+            location: 'Unknown',
             lastActive: u.updatedAt,
-            // Map verified status to 'Active', otherwise 'Unverified' as status placeholder
-            status: u.isVerified ? 'Active' : 'Unverified',
+            // Map actual status from DB
+            status: u.status === 'blocked' ? 'Blocked' : u.status === 'suspended' ? 'Suspended' : (u.isVerified ? 'Active' : 'Unverified'),
             type: u.role ? u.role.toLowerCase() : 'listener',
 
             // Mock counts for now - would need related models to count
@@ -109,8 +110,120 @@ export const updateUserStatus = async (req, res) => {
         // user.status = status; // This would fail
         // await user.save();
 
-        res.json({ ...user.toJSON(), status: status }); // Return with new status to fool frontend for now
+        res.json({ ...user.toJSON(), status: status });
     } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+/**
+ * Suspend a user for 2 weeks
+ */
+export const suspendUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { reason } = req.body;
+
+        const user = await User.findByPk(id);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Set suspension for 2 weeks
+        const suspendedUntil = new Date();
+        suspendedUntil.setDate(suspendedUntil.getDate() + 14);
+
+        user.status = 'suspended';
+        user.suspendedUntil = suspendedUntil;
+        await user.save();
+
+        // Log to audit trail
+        await AuditLog.create({
+            action: `Suspended user: ${user.name} (${user.email})`,
+            details: reason || `Account suspended until ${suspendedUntil.toLocaleDateString()}`,
+            type: 'suspend',
+            adminUser: 'Admin'
+        });
+
+        res.json({
+            success: true,
+            message: `User suspended until ${suspendedUntil.toLocaleDateString()}`,
+            user: { ...user.toJSON(), status: 'Suspended' }
+        });
+    } catch (error) {
+        console.error("Error suspending user:", error);
+        res.status(500).json({ message: error.message });
+    }
+};
+
+/**
+ * Block a user permanently
+ */
+export const blockUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { reason } = req.body;
+
+        const user = await User.findByPk(id);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        user.status = 'blocked';
+        user.suspendedUntil = null;
+        await user.save();
+
+        // Log to audit trail
+        await AuditLog.create({
+            action: `Blocked user: ${user.name} (${user.email})`,
+            details: reason || 'Permanently blocked from the platform',
+            type: 'flag',
+            adminUser: 'Admin'
+        });
+
+        res.json({
+            success: true,
+            message: 'User has been permanently blocked',
+            user: { ...user.toJSON(), status: 'Blocked' }
+        });
+    } catch (error) {
+        console.error("Error blocking user:", error);
+        res.status(500).json({ message: error.message });
+    }
+};
+
+/**
+ * Activate a user (remove suspension/block)
+ */
+export const activateUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const user = await User.findByPk(id);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        const previousStatus = user.status;
+        user.status = 'active';
+        user.suspendedUntil = null;
+        await user.save();
+
+        // Log to audit trail
+        await AuditLog.create({
+            action: `Activated user: ${user.name} (${user.email})`,
+            details: `Changed from ${previousStatus} to active`,
+            type: 'other',
+            adminUser: 'Admin'
+        });
+
+        res.json({
+            success: true,
+            message: 'User has been activated',
+            user: { ...user.toJSON(), status: 'Active' }
+        });
+    } catch (error) {
+        console.error("Error activating user:", error);
         res.status(500).json({ message: error.message });
     }
 };

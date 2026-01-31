@@ -1,6 +1,6 @@
 const { Conversation, Message, User, Follower } = require("../models");
 const { Op } = require("sequelize");
-const { createNotification } = require("./NotificationController");
+const { createNotification } = require("./notificationController");
 
 const getAbsoluteUrl = (req, path) => {
   if (!path) return path;
@@ -214,8 +214,14 @@ exports.getConversationWithPodcaster = async (req, res) => {
       }
     });
 
+    // 🔥 Only fetch messages that haven't been deleted by this user
+    const deleteFlag = req.user.role === "Podcaster" ? "deletedByPodcaster" : "deletedByListener";
+
     const messages = await Message.findAll({
-      where: { conversationId: conversation.id },
+      where: {
+        conversationId: conversation.id,
+        [deleteFlag]: false
+      },
       order: [["createdAt", "ASC"]],
     });
 
@@ -284,8 +290,14 @@ exports.getConversationWithListener = async (req, res) => {
       }
     });
 
+    // 🔥 Only fetch messages that haven't been deleted by this user
+    const deleteFlag = req.user.role === "Podcaster" ? "deletedByPodcaster" : "deletedByListener";
+
     const messages = await Message.findAll({
-      where: { conversationId: conversation.id },
+      where: {
+        conversationId: conversation.id,
+        [deleteFlag]: false
+      },
       order: [["createdAt", "ASC"]],
     });
 
@@ -329,3 +341,35 @@ exports.markAsRead = async (req, res) => {
   }
 };
 
+/**
+ * Delete all messages in a conversation
+ * DELETE /api/chat/clear/:conversationId
+ */
+exports.clearChat = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { conversationId } = req.params;
+
+    const conversation = await Conversation.findByPk(conversationId);
+    if (!conversation) {
+      return res.status(404).json({ message: "Conversation not found" });
+    }
+
+    if (conversation.podcasterId !== userId && conversation.listenerId !== userId) {
+      return res.status(403).json({ message: "Not authorized to clear this chat" });
+    }
+
+    // 🔥 Mark all messages as deleted BY THIS USER only
+    const deleteFlag = req.user.role === "Podcaster" ? "deletedByPodcaster" : "deletedByListener";
+
+    await Message.update(
+      { [deleteFlag]: true },
+      { where: { conversationId } }
+    );
+
+    res.json({ success: true, message: "Chat cleared successfully for you" });
+  } catch (err) {
+    console.error("clearChat error:", err);
+    res.status(500).json({ message: "Failed to clear chat" });
+  }
+};

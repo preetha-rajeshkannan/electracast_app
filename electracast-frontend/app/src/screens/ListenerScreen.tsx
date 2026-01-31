@@ -68,6 +68,8 @@ type PodcastItem = {
   duration?: number | string;
   podcastName?: string;
   podcastId?: number;
+  author?: string;
+  feedUrl?: string;
 };
 
 /* -------- CATEGORY DATA -------- */
@@ -141,27 +143,52 @@ const PodcastPostCard = memo(({
   </TouchableOpacity>
 ));
 
-// Memoized Podcaster Card
+// Memoized Podcaster Card with fallback
 const PodcasterCard = memo(({
   item,
   onPress
 }: {
   item: PodcasterItem;
   onPress: () => void;
-}) => (
-  <TouchableOpacity
-    style={styles.podcasterCard}
-    onPress={onPress}
-    accessibilityLabel={`View ${item.username}'s profile`}
-    accessibilityHint="Opens podcaster profile page"
-    accessibilityRole="button"
-  >
-    <Image source={{ uri: item.profileImage }} style={styles.podcasterImage} />
-    <Text style={styles.podcasterName} numberOfLines={1}>
-      {item.username}
-    </Text>
-  </TouchableOpacity>
-));
+}) => {
+  const [imageError, setImageError] = React.useState(false);
+
+  // 🔥 Reset error state if the image URL changes
+  React.useEffect(() => {
+    setImageError(false);
+  }, [item.profileImage]);
+
+  const hasValidImage = item.profileImage &&
+    item.profileImage !== "https://via.placeholder.com/150" &&
+    !imageError;
+
+  return (
+    <TouchableOpacity
+      style={styles.podcasterCard}
+      onPress={onPress}
+      accessibilityLabel={`View ${item.username}'s profile`}
+      accessibilityHint="Opens podcaster profile page"
+      accessibilityRole="button"
+    >
+      {hasValidImage ? (
+        <Image
+          source={{ uri: item.profileImage }}
+          style={styles.podcasterImage}
+          onError={() => setImageError(true)}
+        />
+      ) : (
+        <View style={styles.podcasterImageFallback}>
+          <Text style={styles.podcasterInitial}>
+            {item.username?.charAt(0)?.toUpperCase() || "P"}
+          </Text>
+        </View>
+      )}
+      <Text style={styles.podcasterName} numberOfLines={1}>
+        {item.username}
+      </Text>
+    </TouchableOpacity>
+  );
+});
 
 // Memoized Episode Card (Trending)
 const EpisodeCard = memo(({
@@ -261,9 +288,9 @@ const SearchItem = memo(({
       style={styles.searchImage}
     />
     <View style={{ flex: 1, marginLeft: 12 }}>
-      <Text style={styles.searchTitle}>{item.title}</Text>
+      <Text style={styles.searchTitle} numberOfLines={1}>{item.title}</Text>
       <Text style={styles.searchSubtitle} numberOfLines={1}>
-        {item.description}
+        {item.author || item.description}
       </Text>
     </View>
     <TouchableOpacity
@@ -274,11 +301,10 @@ const SearchItem = memo(({
     >
       <Ionicons
         name={isLiked ? "heart" : "heart-outline"}
-        size={20}
-        color={isLiked ? "#ff4444" : "#ff4"}
+        size={22}
+        color={isLiked ? "#ff4444" : "#555"}
       />
     </TouchableOpacity>
-    <Ionicons name="play-circle" size={28} color="#E6F14A" />
   </TouchableOpacity>
 ));
 
@@ -385,8 +411,16 @@ const ListenerScreen = ({ route, navigation }: Props) => {
       }
 
       const mappedData = podcastersArray.map((item: any) => {
-        let imageUrl = item.coverImage || item.logo || item.avatar || item.profileImage;
-        if (imageUrl && !imageUrl.startsWith("http") && !imageUrl.startsWith("file://")) {
+        // Favor logo/avatar for circular pods, fall back to profileImage or coverImage
+        let imageUrl = item.logo || item.avatar || item.profileImage || item.coverImage;
+
+        if (
+          imageUrl &&
+          !imageUrl.startsWith("http") &&
+          !imageUrl.startsWith("file://") &&
+          !imageUrl.startsWith("content://") &&
+          !imageUrl.startsWith("data:")
+        ) {
           imageUrl = `${API_BASE_URL}${imageUrl}`;
         }
         return {
@@ -505,17 +539,28 @@ const ListenerScreen = ({ route, navigation }: Props) => {
     const timeout = setTimeout(async () => {
       try {
         setSearchLoading(true);
-        const res = await fetch(
-          `${API_BASE_URL}/api/podcasts/search?q=${encodeURIComponent(query)}`
-        );
-        const data = await res.json();
-        setSearchResults(data);
+        // Using same search logic as audiogram (iTunes API)
+        const response = await axios.post(`${API_BASE_URL}/api/audiogram/search`, {
+          query: query.trim()
+        });
+
+        if (response.data.success && response.data.results) {
+          const mapped = response.data.results.map((p: any) => ({
+            id: p.id,
+            title: p.title,
+            image: p.coverImage,
+            author: p.author,
+            feedUrl: p.feedUrl,
+            description: p.author || ""
+          }));
+          setSearchResults(mapped);
+        }
       } catch (err) {
         console.error("Search failed", err);
       } finally {
         setSearchLoading(false);
       }
-    }, 400);
+    }, 500);
 
     return () => clearTimeout(timeout);
   }, [query, searchActive]);
@@ -550,17 +595,15 @@ const ListenerScreen = ({ route, navigation }: Props) => {
   }, [navigation]);
 
   const handleSearchItemPress = useCallback((item: PodcastItem) => {
-    if (!item.audio) return;
-    playTrack({
-      title: item.title,
-      image: item.image,
-      audio: item.audio,
-      duration: Number(item.duration) || 0,
-      podcastName: item.podcastName || item.title,
+    // Navigate to PodcastDetail with feed information to fetch all episodes
+    navigation.navigate("PodcastDetail", {
       podcastId: item.podcastId || item.id,
+      feedUrl: item.feedUrl,
+      podcastTitle: item.title,
+      podcastImage: item.image,
+      podcastAuthor: item.author
     });
-    navigation.navigate("NowPlaying");
-  }, [playTrack, navigation]);
+  }, [navigation]);
 
   const handleTabPress = useCallback((tab: "Home" | "Search" | "Chat" | "Library") => {
     setActiveTab(tab);
@@ -621,15 +664,24 @@ const ListenerScreen = ({ route, navigation }: Props) => {
     />
   ), [handleSearchItemPress, handleToggleLike, likedPodcastIds]);
 
+  const handleCategoryPress = useCallback((category: string, color: string) => {
+    navigation.navigate("CategoryResults", { category, categoryColor: color });
+  }, [navigation]);
+
   const renderCategoryPage = useCallback(({ item }: any) => (
     <View style={styles.categoryPage}>
       {item.map((cat: any, i: number) => (
-        <View key={i} style={[styles.categoryCard, { backgroundColor: cat.color }]}>
+        <TouchableOpacity
+          key={i}
+          style={[styles.categoryCard, { backgroundColor: cat.color }]}
+          onPress={() => handleCategoryPress(cat.title, cat.color)}
+          activeOpacity={0.8}
+        >
           <Text style={styles.categoryText}>{cat.title}</Text>
-        </View>
+        </TouchableOpacity>
       ))}
     </View>
-  ), []);
+  ), [handleCategoryPress]);
 
   /* -------- KEY EXTRACTORS -------- */
 
@@ -757,10 +809,10 @@ const ListenerScreen = ({ route, navigation }: Props) => {
   return (
     <View style={styles.root}>
       <LinearGradient colors={["#0f0f0f", "#1a1a1a", "#2a2a00"]} style={StyleSheet.absoluteFill} />
-      <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
+      <SafeAreaView style={styles.container}>
 
         {/* HEADER */}
-        <View style={styles.header}>
+        <View style={[styles.header, { marginTop: insets.top + 5 }]}>
           {!searchActive ? (
             <>
               <Text style={styles.headerTitle}>Home</Text>
@@ -903,19 +955,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    marginBottom: 20,
+    paddingHorizontal: 15,
+    marginBottom: 5,
   },
   headerTitle: {
-    fontSize: 32,
+    fontSize: 25,
     fontWeight: "900",
     color: "#fff",
-    letterSpacing: -1,
+    letterSpacing: -0.5,
   },
   headerIcons: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 10,
   },
   notificationButton: {
     position: "relative",
@@ -944,7 +996,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.06)",
     borderRadius: 20,
     paddingHorizontal: 16,
-    height: 50,
+    height: 46,
     flex: 1,
     marginHorizontal: 10,
     borderWidth: 1,
@@ -1051,6 +1103,21 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginTop: 10,
     textAlign: "center",
+  },
+  podcasterImageFallback: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2,
+    borderColor: "rgba(230,241,74,0.3)",
+    backgroundColor: "rgba(230,241,74,0.15)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  podcasterInitial: {
+    color: "#E6F14A",
+    fontSize: 28,
+    fontWeight: "900",
   },
 
   /* TRENDING EPISODES */

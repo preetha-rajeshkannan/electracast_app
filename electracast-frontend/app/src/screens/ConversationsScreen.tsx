@@ -15,7 +15,7 @@ import {
     TouchableOpacity,
     View
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootStackParamList } from "../../App";
 import BottomNavbar from "../../components/ui/BottomNavbar";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
@@ -300,14 +300,14 @@ export default function ConversationsScreen({ navigation }: Props) {
     return (
         <View style={styles.screen}>
             <LinearGradient colors={["#0f0f0f", "#1a1a1a", "#2a2a00"]} style={StyleSheet.absoluteFill} />
-            <View style={[styles.container, { paddingTop: insets.top }]}>
+            <SafeAreaView style={styles.container}>
                 {loading ? (
                     <ConversationsSkeleton />
                 ) : (
                     <FlatList
                         ListHeaderComponent={
                             <>
-                                <View style={styles.header}>
+                                <View style={[styles.header, { marginTop: insets.top + 10 }]}>
                                     <View style={styles.headerLeft}>
                                         <TouchableOpacity
                                             onPress={() => navigation.goBack()}
@@ -421,25 +421,27 @@ export default function ConversationsScreen({ navigation }: Props) {
                         }
                     />
                 )}
-            </View>
+            </SafeAreaView>
 
             <MiniPlayer />
 
-            {userRole === "podcaster" ? (
-                <BottomNavbarPodcaster activeTab="Chat" onTabPress={(tab) => {
-                    if (tab === "Home") (navigation as any).navigate("PodcasterHome");
-                    if (tab === "Create") (navigation as any).navigate("CreatePost");
-                    if (tab === "Chat") return;
-                    if (tab === "User") (navigation as any).navigate("PodcasterProfile");
-                }} />
-            ) : userRole === "listener" ? (
-                <BottomNavbar activeTab="Chat" onTabPress={(tab) => {
-                    if (tab === "Home") (navigation as any).navigate("ListenerHome");
-                    if (tab === "Search") (navigation as any).navigate("ListenerHome", { openSearch: true });
-                    if (tab === "Library") (navigation as any).navigate("Library");
-                }} />
-            ) : null}
-        </View>
+            {
+                userRole === "podcaster" ? (
+                    <BottomNavbarPodcaster activeTab="Chat" onTabPress={(tab) => {
+                        if (tab === "Home") (navigation as any).navigate("PodcasterHome");
+                        if (tab === "Create") (navigation as any).navigate("CreatePost");
+                        if (tab === "Chat") return;
+                        if (tab === "User") (navigation as any).navigate("PodcasterProfile");
+                    }} />
+                ) : userRole === "listener" ? (
+                    <BottomNavbar activeTab="Chat" onTabPress={(tab) => {
+                        if (tab === "Home") (navigation as any).navigate("ListenerHome");
+                        if (tab === "Search") (navigation as any).navigate("ListenerHome", { openSearch: true });
+                        if (tab === "Library") (navigation as any).navigate("Library");
+                    }} />
+                ) : null
+            }
+        </View >
     );
 }
 

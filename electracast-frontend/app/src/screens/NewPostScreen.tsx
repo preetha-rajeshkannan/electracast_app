@@ -8,7 +8,6 @@ import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useState } from "react";
 import {
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -17,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 import { API_BASE_URL } from "../config/api";
@@ -171,7 +171,11 @@ export default function NewPostScreen({ navigation }: Props) {
 
   const togglePlatform = (id: string) => {
     if (!connections[id]) {
-      Alert.alert("Not Connected", `Please connect your ${id} account in the profile section first.`);
+      Toast.show({
+        type: 'error',
+        text1: 'Not Connected',
+        text2: `Please connect your ${id} account in the profile section first.`
+      });
       return;
     }
     setSelectedPlatforms(prev =>
@@ -206,7 +210,11 @@ export default function NewPostScreen({ navigation }: Props) {
 
   const handlePublish = async () => {
     if (!title.trim() || !description.trim()) {
-      Alert.alert("Input Required", "Please provide at least a title and description before publishing.");
+      Toast.show({
+        type: 'error',
+        text1: 'Input Required',
+        text2: 'Please provide at least a title and description before publishing.'
+      });
       return;
     }
 
@@ -231,12 +239,20 @@ export default function NewPostScreen({ navigation }: Props) {
       if (selectedPlatforms.length > 0) {
         // Special check for Instagram
         if (selectedPlatforms.includes('instagram') && !imageUrl && !videoUrl) {
-          Alert.alert("Instagram Requirement", "Instagram requires at least one image or video to publish.");
+          Toast.show({
+            type: 'error',
+            text1: 'Instagram Requirement',
+            text2: 'Instagram requires at least one image or video to publish.'
+          });
           setLoading(false);
           return;
         }
         if (selectedPlatforms.includes('youtube') && !videoUrl) {
-          Alert.alert("YouTube Requirement", "YouTube requires a video to publish.");
+          Toast.show({
+            type: 'error',
+            text1: 'YouTube Requirement',
+            text2: 'YouTube requires a video to publish.'
+          });
           setLoading(false);
           return;
         }
@@ -305,26 +321,32 @@ export default function NewPostScreen({ navigation }: Props) {
         }
 
         const platNames = selectedPlatforms.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(", ");
-        Alert.alert(
-          scheduledDate ? "Scheduled! 📅" : "Success! 🚀",
-          scheduledDate
+        Toast.show({
+          type: 'success',
+          text1: scheduledDate ? "Scheduled! 📅" : "Success! 🚀",
+          text2: scheduledDate
             ? `Episode scheduled to be shared to: ${platNames} on ${scheduledDate.toLocaleString()}`
-            : `Episode shared to: ${platNames}`,
-          [{ text: "OK", onPress: () => navigation.goBack() }]
-        );
+            : `Episode shared to: ${platNames}`
+        });
+        navigation.goBack();
       } else {
-        Alert.alert(
-          scheduledDate ? "Scheduled! 📅" : "Success! 🚀",
-          scheduledDate
+        Toast.show({
+          type: 'success',
+          text1: scheduledDate ? "Scheduled! 📅" : "Success! 🚀",
+          text2: scheduledDate
             ? `Episode scheduled for ElectraCast on ${scheduledDate.toLocaleString()}`
-            : "Episode published to ElectraCast!",
-          [{ text: "OK", onPress: () => navigation.goBack() }]
-        );
+            : "Episode published to ElectraCast!"
+        });
+        navigation.goBack();
       }
     } catch (err: any) {
       console.error("Publishing error:", err.response?.data || err.message);
       const errMsg = err.response?.data?.error || err.response?.data?.message || err.message;
-      Alert.alert("Publishing Failed", `Error: ${errMsg}`);
+      Toast.show({
+        type: 'error',
+        text1: 'Publishing Failed',
+        text2: `Error: ${errMsg}`
+      });
     } finally {
       setLoading(false);
     }

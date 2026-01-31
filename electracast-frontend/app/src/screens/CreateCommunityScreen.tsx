@@ -17,6 +17,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import { API_BASE_URL } from "../config/api";
 
@@ -49,11 +50,12 @@ export default function CreateCommunityScreen({ navigation }: Props) {
 
                     const existingComm = commRes.data.community || commRes.data.communities?.[0];
                     if (existingComm) {
-                        Alert.alert(
-                            "Already Established",
-                            "You already have a community. You can only maintain one at a time.",
-                            [{ text: "OK", onPress: () => navigation.goBack() }]
-                        );
+                        Toast.show({
+                            type: 'info',
+                            text1: 'Already Established',
+                            text2: 'You already have a community. You can only maintain one at a time.'
+                        });
+                        navigation.goBack();
                     }
                 }
             } catch (err) {
@@ -76,25 +78,23 @@ export default function CreateCommunityScreen({ navigation }: Props) {
             );
 
             if (res.data.communityId) {
-                Alert.alert(
-                    "Success 🎉",
-                    "Your community has been launched successfully!",
-                    [
-                        {
-                            text: "Great",
-                            onPress: () => {
-                                navigation.reset({
-                                    index: 0,
-                                    routes: [{ name: "Conversations" }],
-                                });
-                            }
-                        }
-                    ]
-                );
+                Toast.show({
+                    type: 'success',
+                    text1: 'Success 🎉',
+                    text2: 'Your community has been launched successfully!'
+                });
+                navigation.reset({
+                    index: 0,
+                    routes: [{ name: "Conversations" }],
+                });
             }
         } catch (err) {
             console.error("Failed to create community", err);
-            Alert.alert("Error", "Failed to launch community. Please try again.");
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Failed to launch community. Please try again.'
+            });
         } finally {
             setLoading(false);
         }

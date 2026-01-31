@@ -5,13 +5,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
     ActivityIndicator,
-    Alert,
     StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import { API_BASE_URL } from "../config/api";
 
@@ -26,15 +26,30 @@ export default function ResetPasswordScreen({ route, navigation }: Props) {
 
     const handleReset = async () => {
         if (!newPassword || !confirmPassword) {
-            return Alert.alert("Error", "Please fill all fields");
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Please fill all fields'
+            });
+            return;
         }
 
         if (newPassword !== confirmPassword) {
-            return Alert.alert("Error", "Passwords do not match");
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Passwords do not match'
+            });
+            return;
         }
 
         if (newPassword.length < 6) {
-            return Alert.alert("Error", "Password must be at least 6 characters");
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Password must be at least 6 characters'
+            });
+            return;
         }
 
         setLoading(true);
@@ -46,16 +61,20 @@ export default function ResetPasswordScreen({ route, navigation }: Props) {
             });
 
             if (res.data.success) {
-                Alert.alert("Success", "Password updated successfully!", [
-                    { text: "Login Now", onPress: () => navigation.navigate("Login") },
-                ]);
+                Toast.show({
+                    type: 'success',
+                    text1: 'Success',
+                    text2: 'Password updated successfully!'
+                });
+                navigation.navigate("Login");
             }
         } catch (err: any) {
             console.error("Reset password error:", err);
-            Alert.alert(
-                "Error",
-                err.response?.data?.message || "Failed to reset password"
-            );
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: err.response?.data?.message || "Failed to reset password"
+            });
         } finally {
             setLoading(false);
         }

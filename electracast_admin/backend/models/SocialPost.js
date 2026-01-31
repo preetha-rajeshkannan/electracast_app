@@ -31,6 +31,9 @@ const SocialPost = sequelize.define('SocialPost', {
         type: DataTypes.STRING,
         allowNull: true
     }
+}, {
+    tableName: 'social_posts',
+    timestamps: true
 });
 
 export default SocialPost;

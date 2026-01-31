@@ -11,14 +11,19 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    View
+    View,
+    Platform,
+    Alert,
+    Modal
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RootStackParamList } from "../../App";
 import BottomNavbar from "../../components/ui/BottomNavbar";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 import { API_BASE_URL } from "../config/api";
 import { useUnread } from "../contexts/UnreadContext";
 import socketService from "../services/socket";
+import Toast from 'react-native-toast-message';
 
 type Props = NativeStackScreenProps<RootStackParamList, "ChatDetail">;
 
@@ -28,10 +33,12 @@ export default function ChatDetailScreen({ route, navigation }: Props) {
     const [messages, setMessages] = useState<any[]>([]);
     const [text, setText] = useState("");
     const [loading, setLoading] = useState(true);
+    const [showMenu, setShowMenu] = useState(false);
     const [userId, setUserId] = useState<number | null>(null);
     const [userRole, setUserRole] = useState<string | null>(null);
     const flatListRef = useRef<FlatList>(null);
     const { refreshUnread } = useUnread();
+    const insets = useSafeAreaInsets();
 
     useEffect(() => {
         const init = async () => {
@@ -163,6 +170,32 @@ export default function ChatDetailScreen({ route, navigation }: Props) {
         }
     };
 
+    const handleClearChat = async () => {
+        if (!activeConversationId) return;
+
+        setShowMenu(false);
+        try {
+            const token = await AsyncStorage.getItem("token");
+            await axios.delete(
+                `${API_BASE_URL}/api/chat/clear/${activeConversationId}`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setMessages([]);
+            Toast.show({
+                type: 'success',
+                text1: 'Chat Cleared',
+                text2: 'All messages have been deleted'
+            });
+        } catch (err) {
+            console.error("Failed to clear chat:", err);
+            Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Failed to clear chat'
+            });
+        }
+    };
+
     const renderMessage = ({ item }: { item: any }) => {
         const isMine = item.senderId === userId;
         return (
@@ -183,8 +216,8 @@ export default function ChatDetailScreen({ route, navigation }: Props) {
         <View style={styles.screen}>
             <KeyboardAvoidingView
                 style={styles.keyboardView}
-                behavior="padding"
-                keyboardVerticalOffset={0}
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
             >
                 <LinearGradient colors={["#0f0f0f", "#1a1a1a", "#2a2a00"]} style={styles.container}>
                     {/* HEADER */}
@@ -207,6 +240,7 @@ export default function ChatDetailScreen({ route, navigation }: Props) {
                             </View>
                         </View>
                         <TouchableOpacity
+                            onPress={() => setShowMenu(true)}
                             accessibilityLabel="More options"
                             accessibilityRole="button"
                         >
@@ -265,19 +299,49 @@ export default function ChatDetailScreen({ route, navigation }: Props) {
                 </LinearGradient>
             </KeyboardAvoidingView>
 
-            {userRole === "podcaster" ? (
-                <BottomNavbarPodcaster activeTab="Chat" onTabPress={(tab) => {
-                    if (tab === "Home") (navigation as any).replace("PodcasterHome");
-                    if (tab === "Create") (navigation as any).replace("Create");
-                    if (tab === "User") (navigation as any).replace("PodcasterProfile");
-                }} />
-            ) : userRole === "listener" ? (
-                <BottomNavbar activeTab="Chat" onTabPress={(tab) => {
-                    if (tab === "Home") (navigation as any).replace("ListenerHome");
-                    if (tab === "Search") navigation.navigate("ListenerHome", { openSearch: true });
-                    if (tab === "Library") navigation.navigate("Library" as any);
-                }} />
-            ) : null}
+            <View style={{ height: 65 + (insets.bottom || 10), backgroundColor: '#00000011' }}>
+                {userRole === "podcaster" ? (
+                    <BottomNavbarPodcaster activeTab="Chat" onTabPress={(tab) => {
+                        if (tab === "Home") (navigation as any).replace("PodcasterHome");
+                        if (tab === "Create") (navigation as any).replace("Create");
+                        if (tab === "User") (navigation as any).replace("PodcasterProfile");
+                    }} />
+                ) : userRole === "listener" ? (
+                    <BottomNavbar activeTab="Chat" onTabPress={(tab) => {
+                        if (tab === "Home") (navigation as any).replace("ListenerHome");
+                        if (tab === "Search") navigation.navigate("ListenerHome", { openSearch: true });
+                        if (tab === "Library") navigation.navigate("Library" as any);
+                    }} />
+                ) : null}
+            </View>
+
+            {/* CUSTOM MENU MODAL */}
+            <Modal
+                visible={showMenu}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setShowMenu(false)}
+            >
+                <TouchableOpacity
+                    style={styles.menuOverlay}
+                    activeOpacity={1}
+                    onPress={() => setShowMenu(false)}
+                >
+                    <View style={styles.menuBox}>
+                        <TouchableOpacity style={styles.menuItem} onPress={handleClearChat}>
+                            <Ionicons name="trash-outline" size={20} color="#ff4444" />
+                            <Text style={styles.menuItemTextRed}>Clear Chat</Text>
+                        </TouchableOpacity>
+
+                        <View style={styles.menuDivider} />
+
+                        <TouchableOpacity style={styles.menuItem} onPress={() => setShowMenu(false)}>
+                            <Ionicons name="close-outline" size={20} color="#fff" />
+                            <Text style={styles.menuItemText}>Cancel</Text>
+                        </TouchableOpacity>
+                    </View>
+                </TouchableOpacity>
+            </Modal>
         </View>
     );
 }
@@ -349,8 +413,7 @@ const styles = StyleSheet.create({
     inputArea: {
         padding: 16,
         paddingBottom: 16,
-        backgroundColor: "transparent",
-        marginBottom: 120,
+        backgroundColor: "rgba(34, 36, 5, 1)",
     },
     inputContainer: {
         flexDirection: "row",
@@ -373,5 +436,49 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         marginLeft: 8,
+    },
+
+    /* MENU MODAL STYLES */
+    menuOverlay: {
+        flex: 1,
+        backgroundColor: "rgba(0,0,0,0.7)",
+        justifyContent: "flex-start",
+        alignItems: "flex-end",
+        paddingTop: 60,
+        paddingRight: 20,
+    },
+    menuBox: {
+        backgroundColor: "#1a1a1a",
+        borderRadius: 16,
+        padding: 8,
+        width: 180,
+        borderWidth: 1,
+        borderColor: "rgba(255,255,255,0.1)",
+        elevation: 10,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: 0.3,
+        shadowRadius: 10,
+    },
+    menuItem: {
+        flexDirection: "row",
+        alignItems: "center",
+        padding: 12,
+        gap: 12,
+    },
+    menuItemText: {
+        color: "#fff",
+        fontSize: 15,
+        fontWeight: "600",
+    },
+    menuItemTextRed: {
+        color: "#ff4444",
+        fontSize: 15,
+        fontWeight: "700",
+    },
+    menuDivider: {
+        height: 1,
+        backgroundColor: "rgba(255,255,255,0.05)",
+        marginHorizontal: 8,
     },
 });

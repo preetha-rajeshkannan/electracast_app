@@ -18,6 +18,14 @@ export default function Users() {
   const [verifiedFilter, setVerifiedFilter] = useState("Verified");
   const [userStats, setUserStats] = useState({ recentSignups: 0, totalVerified: 0 });
 
+  // Toast notification state
+  const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 3000);
+  };
+
   // Fetch users function
   const fetchUsers = async () => {
     setLoading(true);
@@ -72,12 +80,25 @@ export default function Users() {
 
   const handleStatusUpdate = async (userId, newStatus) => {
     try {
-      const response = await fetch(`http://localhost:5001/api/users/${userId}/status`, {
-        method: 'PATCH',
+      // Map status to correct endpoint
+      let endpoint;
+      if (newStatus === 'Suspended') {
+        endpoint = `http://localhost:5001/api/users/${userId}/suspend`;
+      } else if (newStatus === 'Blocked') {
+        endpoint = `http://localhost:5001/api/users/${userId}/block`;
+      } else if (newStatus === 'Active') {
+        endpoint = `http://localhost:5001/api/users/${userId}/activate`;
+      } else {
+        // Fallback to old endpoint for unknown statuses
+        endpoint = `http://localhost:5001/api/users/${userId}/status`;
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({ reason: `Status changed to ${newStatus}` }),
       });
 
       if (!response.ok) {
@@ -85,16 +106,29 @@ export default function Users() {
         throw new Error(errorData.message || 'Failed to update status');
       }
 
-      // Update local state
+      const result = await response.json();
+
+      // Update local state with the new status
       setUsers(users.map(u => u.id === userId ? { ...u, status: newStatus } : u));
       setOpenMenuId(null);
+
+      // Show success toast
+      showToast(result.message || `User status changed to ${newStatus}`, 'success');
     } catch (error) {
-      alert(error.message);
+      showToast(error.message, 'error');
     }
   };
 
   return (
     <div className="users-container">
+      {/* Toast Notification */}
+      {toast.show && (
+        <div className={`toast-notification ${toast.type}`}>
+          <span>{toast.message}</span>
+          <button onClick={() => setToast({ ...toast, show: false })}>×</button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="users-header">
         <h1>User Management</h1>

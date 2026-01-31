@@ -99,17 +99,25 @@ const parseRssFeed = async (req, res) => {
             feedUrl: feedUrl.trim()
         };
 
-        const episodes = feed.items.map((item, index) => ({
-            id: index,
-            title: item.title,
-            description: item.contentSnippet || item.content || '',
-            pubDate: item.pubDate,
-            duration: item.itunes?.duration || item.duration || null,
-            audioUrl: item.enclosure?.url || null,
-            image: extractImage(item, podcastCover),
-            episode: item.itunes?.episode || null,
-            season: item.itunes?.season || null
-        }));
+        const episodes = feed.items.map((item, index) => {
+            // Find audio URL in enclosure or other common fields
+            let audioUrl = item.enclosure?.url || item.link || null;
+
+            // If it's not a direct audio file, we'll still link it but it might fail playback
+            // (Most podcast feeds use enclosure)
+
+            return {
+                id: index, // Use index for numeric compatibility with AudioPlayerContext
+                title: item.title,
+                description: item.contentSnippet || item.itunes?.summary || item.content || '',
+                pubDate: item.pubDate,
+                duration: item.itunes?.duration || item.duration || null,
+                audioUrl: audioUrl,
+                image: extractImage(item, podcastCover),
+                episode: item.itunes?.episode || null,
+                season: item.itunes?.season || null
+            };
+        });
 
         return res.json({
             success: true,

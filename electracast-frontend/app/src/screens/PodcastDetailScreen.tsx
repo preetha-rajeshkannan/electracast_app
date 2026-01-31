@@ -5,6 +5,7 @@ import axios from "axios";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   Modal,
   ScrollView,
@@ -26,37 +27,71 @@ type Props = NativeStackScreenProps<
 >;
 
 type Episode = {
-  id: number;
+  id: number | string;
   title: string;
   description: string;
   audioUrl: string;
-  duration: string;
+  duration: string | number;
   likesCount?: number;
 };
 
 type Podcast = {
-  id: number;
+  id: number | string;
   title: string;
   coverImage: string;
   podcasterName: string;
-  podcasterId: number;
+  podcasterId: number | string;
 };
 
 
 export default function PodcastDetailScreen({ route, navigation }: Props) {
-  const { podcastId } = route.params;
+  const { podcastId, feedUrl, podcastTitle, podcastImage, podcastAuthor } = route.params;
   const { playTrack } = useAudioPlayer();
 
-  const [podcast, setPodcast] = useState<Podcast | null>(null);
+  const [podcast, setPodcast] = useState<Podcast | null>(() => {
+    if (podcastTitle) {
+      return {
+        id: podcastId || 0,
+        title: podcastTitle,
+        coverImage: podcastImage || "",
+        podcasterName: podcastAuthor || "Unknown Author",
+        podcasterId: 0,
+      };
+    }
+    return null;
+  });
   const [episodes, setEpisodes] = useState<Episode[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!podcastTitle);
+  const [episodesLoading, setEpisodesLoading] = useState(true);
   const [showFollowModal, setShowFollowModal] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
 
-  const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
+  const formatDuration = (duration: string | number | null) => {
+    if (!duration) return "—";
+    if (typeof duration === "string" && duration.includes(":")) return duration;
+
+    const totalSeconds = Number(duration);
+    if (isNaN(totalSeconds)) return "—";
+
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
     return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  };
+
+  const parseDurationToSeconds = (duration: string | number | null): number => {
+    if (!duration) return 0;
+    if (typeof duration === "number") return duration;
+
+    // Handle HH:MM:SS or MM:SS
+    const parts = duration.split(':').map(Number);
+    if (parts.length === 3) {
+      return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
+    } else if (parts.length === 2) {
+      return (parts[0] * 60) + parts[1];
+    }
+
+    const parsed = Number(duration);
+    return isNaN(parsed) ? 0 : parsed;
   };
 
 
@@ -92,6 +127,35 @@ export default function PodcastDetailScreen({ route, navigation }: Props) {
 
   const loadPodcast = async () => {
     try {
+      if (!podcast) setLoading(true);
+      setEpisodesLoading(true);
+
+      // If we have a feedUrl, use the audiogram parser (iTunes search flow)
+      if (feedUrl) {
+        const response = await axios.post(`${API_BASE_URL}/api/audiogram/parse-feed`, {
+          feedUrl: feedUrl.trim()
+        });
+
+        if (response.data.success) {
+          const fetchedPodcast = response.data.podcast;
+          const fetchedEpisodes = response.data.episodes || [];
+
+          setPodcast({
+            id: podcastId || 0,
+            title: fetchedPodcast.title || podcastTitle || "Unknown Podcast",
+            coverImage: fetchedPodcast.coverImage || podcastImage || "",
+            podcasterName: fetchedPodcast.author || podcastAuthor || "Unknown Author",
+            podcasterId: 0, // External podcast, no local podcaster ID
+          });
+
+          setEpisodes(fetchedEpisodes);
+        }
+        setLoading(false);
+        setEpisodesLoading(false);
+        return;
+      }
+
+      // Default logic for locally imported/hosted podcasts
       const res = await fetch(
         `${API_BASE_URL}/api/podcasts/${podcastId}/episodes`
       );
@@ -103,21 +167,23 @@ export default function PodcastDetailScreen({ route, navigation }: Props) {
         const podcasterId = data[0].podcasterId;
 
         setPodcast({
-          id: podcastId,
+          id: podcastId || 0,
           title: data[0].podcastName,
           coverImage: data[0].image,
           podcasterName: data[0].podcasterName,
           podcasterId,
         });
 
-        await checkFollowStatus(podcasterId);
+        if (podcasterId) {
+          await checkFollowStatus(podcasterId);
+        }
       }
 
       setEpisodes(data);
     } catch (err) {
-      console.warn("Failed to load podcast (using mock data if applicable)", err);
-      // Fallback for Mock IDs from PodcasterProfile
-      if (Number(podcastId) === 101 || Number(podcastId) === 102) {
+      console.warn("Failed to load podcast", err);
+      // Fallback for Mock IDs
+      if (podcastId && (Number(podcastId) === 101 || Number(podcastId) === 102)) {
         setPodcast({
           id: Number(podcastId),
           title: Number(podcastId) === 101 ? "Mock Podcast 1" : "Mock Podcast 2",
@@ -126,12 +192,14 @@ export default function PodcastDetailScreen({ route, navigation }: Props) {
           podcasterId: 999
         });
         setEpisodes([
-          { id: 1, title: "Episode 1: The Beginning", description: "Intro", audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", duration: "300" },
-          { id: 2, title: "Episode 2: Deep Dive", description: "More details", audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", duration: "420" },
+          { id: 1, title: "Episode 1: The Beginning", description: "Intro", audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", duration: 300 },
+          { id: 2, title: "Episode 2: Deep Dive", description: "More details", audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3", duration: 420 },
         ]);
       }
+      setEpisodesLoading(false);
     } finally {
       setLoading(false);
+      setEpisodesLoading(false);
     }
   };
 
@@ -145,19 +213,19 @@ export default function PodcastDetailScreen({ route, navigation }: Props) {
             title: item.title,
             image: podcast?.coverImage || "",
             audio: item.audioUrl,
-            duration: Number(item.duration) || 0,
+            duration: parseDurationToSeconds(item.duration),
             podcastName: podcast?.title || "",
-            podcastId: podcast?.id,
-            id: item.id,
+            podcastId: Number(podcast?.id) || 0,
+            id: Number(item.id) || 0,
           },
           episodes.map((ep) => ({
             title: ep.title,
             image: podcast?.coverImage || "",
             audio: ep.audioUrl,
-            duration: Number(ep.duration) || 0,
+            duration: parseDurationToSeconds(ep.duration),
             podcastName: podcast?.title || "",
-            podcastId: podcast?.id,
-            id: ep.id,
+            podcastId: Number(podcast?.id) || 0,
+            id: Number(ep.id) || 0,
           }))
         );
 
@@ -174,7 +242,7 @@ export default function PodcastDetailScreen({ route, navigation }: Props) {
         <View style={styles.episodeMeta}>
           <Ionicons name="time-outline" size={12} color="#aaa" />
           <Text style={styles.episodeDuration}>
-            {formatDuration(Number(item.duration))}
+            {formatDuration(item.duration)}
           </Text>
           <View style={{ marginLeft: 12, flexDirection: 'row', alignItems: 'center' }}>
             <Ionicons name="heart" size={10} color="#ff4444" />
@@ -240,7 +308,16 @@ export default function PodcastDetailScreen({ route, navigation }: Props) {
           {/* COVER AREA */}
           <View style={styles.coverContainer}>
             <Image
-              source={{ uri: podcast?.coverImage }}
+              source={{
+                uri: (
+                  podcast?.coverImage?.startsWith('http') ||
+                  podcast?.coverImage?.startsWith('file://') ||
+                  podcast?.coverImage?.startsWith('content://') ||
+                  podcast?.coverImage?.startsWith('data:')
+                )
+                  ? podcast?.coverImage
+                  : `${API_BASE_URL}${podcast?.coverImage}`
+              }}
               style={styles.cover}
             />
             <LinearGradient
@@ -313,11 +390,20 @@ export default function PodcastDetailScreen({ route, navigation }: Props) {
               </TouchableOpacity>
             </View>
 
-            {episodes.map((item) => (
-              <View key={item.id}>
-                {renderEpisode({ item })}
+            {episodesLoading ? (
+              <View style={{ paddingVertical: 40 }}>
+                <ActivityIndicator color="#E6F14A" />
+                <Text style={{ color: "#777", textAlign: "center", marginTop: 10 }}>Loading episodes...</Text>
               </View>
-            ))}
+            ) : episodes.length > 0 ? (
+              episodes.slice(0, 50).map((item) => (
+                <View key={item.id}>
+                  {renderEpisode({ item })}
+                </View>
+              ))
+            ) : (
+              <Text style={{ color: "#777", textAlign: "center", marginTop: 40 }}>No episodes found</Text>
+            )}
           </View>
         </ScrollView>
 

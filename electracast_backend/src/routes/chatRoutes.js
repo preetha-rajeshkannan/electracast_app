@@ -18,4 +18,7 @@ router.get("/listener/:listenerId", auth, chatController.getConversationWithList
 // Mark as read
 router.put("/read/:conversationId", auth, chatController.markAsRead);
 
+// Clear conversation
+router.delete("/clear/:conversationId", auth, chatController.clearChat);
+
 module.exports = router;

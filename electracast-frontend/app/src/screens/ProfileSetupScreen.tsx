@@ -5,7 +5,6 @@ import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 
@@ -51,7 +51,11 @@ export default function ProfileSetupScreen({ navigation, route }: Props) {
     const token = await AsyncStorage.getItem("token");
 
     if (!token) {
-      Alert.alert("Session expired", "Please login again");
+      Toast.show({
+        type: 'error',
+        text1: 'Session expired',
+        text2: 'Please login again'
+      });
       navigation.replace("Login");
       return;
     }
@@ -128,7 +132,11 @@ export default function ProfileSetupScreen({ navigation, route }: Props) {
       navigation.replace("ThemeSetup");
     } catch (err) {
       console.error("Profile setup error:", err);
-      Alert.alert("Error", "Failed to save profile");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to save profile'
+      });
     } finally {
       setLoading(false);
     }

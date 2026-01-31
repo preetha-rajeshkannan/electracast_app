@@ -1,4 +1,5 @@
 import Like from '../models/Like.js';
+import EpisodeLike from '../models/EpisodeLike.js';
 import Bookmark from '../models/Bookmark.js';
 import CommunityMessage from '../models/CommunityMessage.js';
 import Episode from '../models/Episode.js';
@@ -6,7 +7,11 @@ import { Op } from 'sequelize';
 
 export const getStats = async (req, res) => {
     try {
-        const likes = await Like.count();
+        // Count both podcast likes and episode likes
+        const podcastLikes = await Like.count();
+        const episodeLikes = await EpisodeLike.count();
+        const likes = podcastLikes + episodeLikes;
+
         const bookmarks = await Bookmark.count();
         const posts = await CommunityMessage.count();
         const episodes = await Episode.count();
@@ -48,8 +53,9 @@ export const getStats = async (req, res) => {
 export const getActivity = async (req, res) => {
     try {
         // Fetch recent activities from multiple tables
-        const [recentLikes, recentBookmarks, recentPosts] = await Promise.all([
+        const [recentPodcastLikes, recentEpisodeLikes, recentBookmarks, recentPosts] = await Promise.all([
             Like.findAll({ limit: 10, order: [['createdAt', 'DESC']] }),
+            EpisodeLike.findAll({ limit: 10, order: [['createdAt', 'DESC']] }),
             Bookmark.findAll({ limit: 10, order: [['createdAt', 'DESC']] }),
             CommunityMessage.findAll({ limit: 10, order: [['createdAt', 'DESC']] })
         ]);
@@ -57,13 +63,25 @@ export const getActivity = async (req, res) => {
         // Normalize and merge
         const activities = [];
 
-        recentLikes.forEach(item => {
+        recentPodcastLikes.forEach(item => {
             activities.push({
-                id: `like-${item.id}`,
+                id: `like-podcast-${item.id}`,
                 userId: item.userId,
-                user: `User #${item.userId}`, // Placeholder until associations are set
+                user: `User #${item.userId}`,
                 action: 'liked',
                 target: `Podcast #${item.podcastId}`,
+                type: 'like',
+                timestamp: item.createdAt
+            });
+        });
+
+        recentEpisodeLikes.forEach(item => {
+            activities.push({
+                id: `like-episode-${item.id}`,
+                userId: item.userId,
+                user: `User #${item.userId}`,
+                action: 'liked',
+                target: `Episode #${item.episodeId}`,
                 type: 'like',
                 timestamp: item.createdAt
             });

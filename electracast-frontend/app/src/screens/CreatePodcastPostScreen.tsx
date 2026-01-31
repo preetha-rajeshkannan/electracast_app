@@ -5,7 +5,6 @@ import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import {
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,7 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 import { API_BASE_URL } from "../config/api";
@@ -82,26 +82,24 @@ export default function CreatePodcastPostScreen({ route, navigation }: Props) {
       }
 
       // ✅ SUCCESS FEEDBACK
-      Alert.alert(
-        "Success 🎉",
-        "Podcast posted successfully",
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              // ✅ MOVE TO PODCASTER PROFILE
-              navigation.reset({
-                index: 0,
-                routes: [{ name: "PodcasterProfile" }],
-              });
-            },
-          },
-        ],
-        { cancelable: false }
-      );
+      Toast.show({
+        type: 'success',
+        text1: 'Success 🎉',
+        text2: 'Podcast posted successfully'
+      });
+
+      // ✅ MOVE TO PODCASTER PROFILE
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "PodcasterProfile" }],
+      });
     } catch (err) {
       console.error(err);
-      Alert.alert("Error", "Failed to post podcast. Please try again.");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to post podcast. Please try again.'
+      });
     }
   };
 

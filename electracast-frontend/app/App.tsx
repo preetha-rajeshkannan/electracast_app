@@ -1,9 +1,12 @@
 import { DarkTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import * as NavigationBar from "expo-navigation-bar";
 import * as SplashScreenNative from "expo-splash-screen";
 import React, { useEffect } from "react";
-import { StatusBar, View } from "react-native";
+import { Platform, StatusBar, View } from "react-native";
 import 'react-native-gesture-handler';
+import Toast from 'react-native-toast-message';
+import { toastConfig } from './components/ui/CustomToastConfig';
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AudioProvider } from "./src/context/AudioPlayerContext";
 import { NotificationProvider } from "./src/contexts/NotificationContext";
@@ -22,6 +25,7 @@ import CreateCommunityScreen from "./src/screens/CreateCommunityScreen";
 import CreatePodcastPostScreen from "./src/screens/CreatePodcastPostScreen";
 import CreatePostScreen from "./src/screens/CreatePostScreen";
 import CreateScreen from "./src/screens/CreateScreen";
+import CategoryResultsScreen from "./src/screens/CategoryResultsScreen";
 import DiscoverScreen from "./src/screens/DiscoverScreen";
 import FollowedPodcastersScreen from "./src/screens/FollowedPodcastersScreen";
 import ForgotPasswordScreen from "./src/screens/ForgotPasswordScreen";
@@ -102,7 +106,15 @@ export type RootStackParamList = {
     episodes?: any[];
   };
   PodcastDetail: {
-    podcastId: number;
+    podcastId?: number;
+    feedUrl?: string;
+    podcastTitle?: string;
+    podcastImage?: string;
+    podcastAuthor?: string;
+  };
+  CategoryResults: {
+    category: string;
+    categoryColor?: string;
   };
   NewPost: undefined;
   UserInformation: undefined;
@@ -139,9 +151,9 @@ const customDarkTheme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    background: '#4a4712ff',
-    card: '#4a4712ff',
-    primary: '#4a4712ff',
+    background: '#000000',
+    card: '#000000',
+    primary: '#000000',
   },
 };
 
@@ -159,6 +171,22 @@ export default function App() {
   // Hide native splash screen immediately so only custom SplashScreen shows
   useEffect(() => {
     SplashScreenNative.hideAsync();
+
+    // HIDE SYSTEM NAVIGATION BARS (ANDROID/iOS)
+    const hideSystemBars = async () => {
+      if (Platform.OS === 'android') {
+        try {
+          // Hide both status bar and navigation bar
+          await NavigationBar.setVisibilityAsync("hidden");
+          // Ensure it stays hidden even after interaction (swiping will bring it back temporarily)
+          await NavigationBar.setBehaviorAsync("inset-touch");
+        } catch (e) {
+          console.warn("NavigationBar error:", e);
+        }
+      }
+    };
+
+    hideSystemBars();
   }, []);
 
   return (
@@ -177,6 +205,7 @@ export default function App() {
                     animationTypeForReplace: "push",
                     gestureEnabled: false,
                     freezeOnBlur: true,
+                    autoHideHomeIndicator: true,
                     contentStyle: {
                       backgroundColor: "#000",
                     },
@@ -207,6 +236,7 @@ export default function App() {
                   <Stack.Screen name="RssParsing" component={RssParsingScreen} />
                   <Stack.Screen name="RssReview" component={RssReviewScreen} />
                   <Stack.Screen name="PodcastDetail" component={PodcastDetailScreen} />
+                  <Stack.Screen name="CategoryResults" component={CategoryResultsScreen} />
                   <Stack.Screen name="CreatePodcastPost" component={CreatePodcastPostScreen} />
                   <Stack.Screen name="NewPost" component={NewPostScreen} />
                   <Stack.Screen name="UserInformation" component={UserInformationScreen} />
@@ -236,6 +266,7 @@ export default function App() {
             </NotificationProvider>
           </UnreadProvider>
         </NavigationContainer>
+        <Toast config={toastConfig} />
       </View>
     </SafeAreaProvider>
   );

@@ -7,6 +7,7 @@ const { getPodcastWithEpisodes } = require("../controllers/PodcasterController")
 
 
 router.get("/trending", podcastController.getTrendingPodcasts);
+router.get("/category/:category", podcastController.getPodcastsByCategory);
 router.get("/search", podcastController.searchPodcasts);
 router.get("/:id/episodes", podcastController.getPodcastEpisodes);
 router.post("/import-rss", auth, importRss);

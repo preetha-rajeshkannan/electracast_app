@@ -31,6 +31,9 @@ const RSSFeed = sequelize.define('RSSFeed', {
         type: DataTypes.INTEGER,
         defaultValue: 0
     }
+}, {
+    tableName: 'rss_feeds',
+    timestamps: true
 });
 
 export default RSSFeed;

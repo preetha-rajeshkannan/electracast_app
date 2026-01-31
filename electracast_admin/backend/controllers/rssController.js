@@ -1,36 +1,66 @@
-import RSSFeed from '../models/RSSFeed.js';
+import axios from 'axios';
+import dotenv from 'dotenv';
 
+dotenv.config();
+
+const MAIN_API_URL = process.env.MAIN_BACKEND_URL || 'http://localhost:5000';
+
+/**
+ * Get all RSS feeds/podcasts from the main Electracast app
+ */
 export const getRSSFeeds = async (req, res) => {
     try {
-        const feeds = await RSSFeed.findAll();
-        res.json(feeds);
+        const response = await axios.get(`${MAIN_API_URL}/api/admin/rss-podcasts`);
+
+        if (response.data.success) {
+            // Return data array directly for frontend compatibility
+            res.json(response.data.data);
+        } else {
+            res.json([]);
+        }
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error("Error fetching RSS feeds from main backend:", error.code || error.message);
+        console.error("Full error:", error.response?.data || error.cause || error);
+        // Return empty array on error to prevent frontend crash
+        res.json([]);
     }
 };
 
+/**
+ * Get RSS stats from the main Electracast app
+ */
 export const getRSSStats = async (req, res) => {
     try {
-        const totalFeeds = await RSSFeed.count();
-        const successfulFeeds = await RSSFeed.count({ where: { status: 'Success' } });
-        const failedFeeds = await RSSFeed.count({ where: { status: 'Failed' } });
+        const response = await axios.get(`${MAIN_API_URL}/api/admin/rss-stats`);
 
-        // Calculate total episodes imported
-        const totalEpisodes = await RSSFeed.sum('episodes_count');
-        const totalErrors = await RSSFeed.sum('errors_count');
-
-        res.json({
-            totalFeeds,
-            successfulFeeds,
-            totalEpisodes: totalEpisodes || 0,
-            totalErrors: totalErrors || 0,
-            // Mocking percentage changes for now as we don't have historical data snapshots
-            totalFeedsChange: '+1.5%',
-            successfulFeedsChange: '+6.5%',
-            totalEpisodesChange: '+3.2%',
-            totalErrorsChange: '-7.1%'
-        });
+        if (response.data.success) {
+            // Forward the stats directly
+            res.json({
+                totalFeeds: response.data.totalFeeds,
+                successfulFeeds: response.data.successfulFeeds,
+                totalEpisodes: response.data.totalEpisodes,
+                totalErrors: response.data.totalErrors,
+                totalFeedsChange: response.data.totalFeedsChange,
+                successfulFeedsChange: response.data.successfulFeedsChange,
+                totalEpisodesChange: response.data.totalEpisodesChange,
+                totalErrorsChange: response.data.totalErrorsChange
+            });
+        } else {
+            res.json({
+                totalFeeds: 0,
+                successfulFeeds: 0,
+                totalEpisodes: 0,
+                totalErrors: 0
+            });
+        }
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error("Error fetching RSS stats from main backend:", error.message);
+        // Return zeros on error
+        res.json({
+            totalFeeds: 0,
+            successfulFeeds: 0,
+            totalEpisodes: 0,
+            totalErrors: 0
+        });
     }
 };

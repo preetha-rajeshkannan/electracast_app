@@ -5,7 +5,6 @@ import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useState } from "react";
 import {
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -14,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 
@@ -173,7 +173,11 @@ export default function ThemeSetupScreen({ navigation }: Props) {
       navigation.replace("MetadataSetup");
     } catch (err) {
       console.error("Theme save error:", err);
-      Alert.alert("Error", "Failed to save theme");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to save theme'
+      });
     } finally {
       setSaving(false);
     }

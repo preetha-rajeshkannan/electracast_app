@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import BottomNavbarPodcaster from "../../components/ui/BottomNavbarPodcaster";
 import { PostsListSkeleton } from "../../components/ui/SkeletonLayouts";
@@ -502,7 +503,12 @@ const MyPodcastsSection = ({ podcasts, loading, onRefresh }: any) => {
       <Text style={styles.subHeaderTitle}>Your Podcasts</Text>
       {podcasts.map((podcast: any, index: number) => {
         // Handle both full URLs and relative paths
-        const imageUri = podcast.coverImage?.startsWith('http')
+        const imageUri = (
+          podcast.coverImage?.startsWith('http') ||
+          podcast.coverImage?.startsWith('file://') ||
+          podcast.coverImage?.startsWith('content://') ||
+          podcast.coverImage?.startsWith('data:')
+        )
           ? podcast.coverImage
           : `${API_BASE_URL}${podcast.coverImage}`;
 
@@ -616,7 +622,11 @@ const AboutSection = ({ connections, profileId, setProfileId, onRefresh, loading
           currentProfileId = profileRes.data.data.profileId;
           setProfileId(currentProfileId);
         } else {
-          alert("Could not find or create a GetLate profile. Please refresh and try again.");
+          Toast.show({
+            type: 'error',
+            text1: 'Error',
+            text2: 'Could not find or create a GetLate profile. Please refresh and try again.'
+          });
           setProcessingId(null);
           return;
         }
@@ -665,7 +675,11 @@ const AboutSection = ({ connections, profileId, setProfileId, onRefresh, loading
         console.log("Retrying with fallback URL...");
         await Linking.openURL(fallbackUrl);
       } catch (e) {
-        alert("Connection failed. Please check your console for details.");
+        Toast.show({
+          type: 'error',
+          text1: 'Connection Failed',
+          text2: 'Please check your console for details.'
+        });
       }
       setProcessingId(null);
     }
@@ -681,7 +695,11 @@ const AboutSection = ({ connections, profileId, setProfileId, onRefresh, loading
     const accountId = accountInfo?.accountId;
 
     if (!accountId) {
-      alert("Account information not found. Please refresh and try again.");
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Account information not found. Please refresh and try again.'
+      });
       return;
     }
 
@@ -707,14 +725,26 @@ const AboutSection = ({ connections, profileId, setProfileId, onRefresh, loading
               );
 
               if (response.data.success) {
-                alert(`${platformId} account disconnected successfully.`);
+                Toast.show({
+                  type: 'success',
+                  text1: 'Success',
+                  text2: `${platformId} account disconnected successfully.`
+                });
                 onRefresh(); // Refresh the connections
               } else {
-                alert(response.data.message || "Failed to disconnect account.");
+                Toast.show({
+                  type: 'error',
+                  text1: 'Error',
+                  text2: response.data.message || "Failed to disconnect account."
+                });
               }
             } catch (err: any) {
               console.error("Disconnection error:", err.response?.data || err.message);
-              alert("Failed to disconnect account. Please try again.");
+              Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: 'Failed to disconnect account. Please try again.'
+              });
             } finally {
               setProcessingId(null);
             }
@@ -1382,7 +1412,11 @@ const PostDetailModal = ({ visible, post, onClose }: any) => {
                             if (url && typeof url === 'string') {
                               Linking.openURL(url);
                             } else {
-                              Alert.alert("Link Unavailable", `The direct link for ${p} is not available.`);
+                              Toast.show({
+                                type: 'info',
+                                text1: 'Link Unavailable',
+                                text2: `The direct link for ${p} is not available.`
+                              });
                             }
                           }}
                         >

@@ -16,6 +16,7 @@ import {
     TouchableOpacity,
     View
 } from "react-native";
+import Toast from 'react-native-toast-message';
 import { RootStackParamList } from "../../App";
 import { API_BASE_URL } from "../config/api";
 
@@ -73,14 +74,22 @@ export default function CommunityChatScreen({ navigation, route }: Props) {
                             await axios.delete(`${API_BASE_URL}/api/community/${communityId}`, {
                                 headers: { Authorization: `Bearer ${token}` }
                             });
-                            Alert.alert("Deleted", "Your community has been deleted.");
+                            Toast.show({
+                                type: 'success',
+                                text1: 'Deleted',
+                                text2: 'Your community has been deleted.'
+                            });
                             navigation.reset({
                                 index: 0,
                                 routes: [{ name: "Conversations" }],
                             });
                         } catch (err) {
                             console.error("Failed to delete community", err);
-                            Alert.alert("Error", "Could not delete community. Please try again.");
+                            Toast.show({
+                                type: 'error',
+                                text1: 'Error',
+                                text2: 'Could not delete community. Please try again.'
+                            });
                         }
                     }
                 }
@@ -106,7 +115,11 @@ export default function CommunityChatScreen({ navigation, route }: Props) {
                             navigation.goBack();
                         } catch (err) {
                             console.error("Failed to leave community", err);
-                            Alert.alert("Error", "Could not leave community. Please try again.");
+                            Toast.show({
+                                type: 'error',
+                                text1: 'Error',
+                                text2: 'Could not leave community. Please try again.'
+                            });
                         }
                     }
                 }

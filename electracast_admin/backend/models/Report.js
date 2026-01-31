@@ -43,6 +43,9 @@ const Report = sequelize.define('Report', {
         type: DataTypes.ENUM('Pending', 'Resolved', 'Dismissed'),
         defaultValue: 'Pending'
     }
+}, {
+    tableName: 'reports',
+    timestamps: true
 });
 
 export default Report;

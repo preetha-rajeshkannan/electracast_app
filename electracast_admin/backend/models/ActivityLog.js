@@ -27,6 +27,9 @@ const ActivityLog = sequelize.define('ActivityLog', {
         type: DataTypes.DATE,
         defaultValue: DataTypes.NOW
     }
+}, {
+    tableName: 'activity_logs',
+    timestamps: true
 });
 
 export default ActivityLog;
