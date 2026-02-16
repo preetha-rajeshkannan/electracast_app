@@ -1,4 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
+import Constants from "expo-constants";
+import * as Google from "expo-auth-session/providers/google";
+import { makeRedirectUri } from "expo-auth-session";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import axios from "axios";
 import { LinearGradient } from "expo-linear-gradient";
@@ -22,12 +27,104 @@ import { API_BASE_URL } from "../config/api";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Signup">;
 
+WebBrowser.maybeCompleteAuthSession();
+
 export default function SignupScreen({ navigation }: Props) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const isExpoGo = Constants.executionEnvironment === 'storeClient' || Constants.appOwnership === 'expo';
+
+  const redirectUri = isExpoGo
+    ? makeRedirectUri({ useProxy: false })
+    : makeRedirectUri({ native: "com.electracast.app://" });
+
+  console.log("Google Signup Debug:", {
+    isExpoGo,
+    appOwnership: Constants.appOwnership,
+    executionEnvironment: Constants.executionEnvironment,
+    redirectUri
+  });
+
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    androidClientId: isExpoGo ? undefined : "160940346786-bch3q4mde32eto841uctbn0j70gur3c3.apps.googleusercontent.com",
+    clientId: "160940346786-9367cugct8i5fcgqajnb2q9l0urdqddh.apps.googleusercontent.com",
+    webClientId: "160940346786-9367cugct8i5fcgqajnb2q9l0urdqddh.apps.googleusercontent.com",
+    redirectUri
+  });
+
+  React.useEffect(() => {
+    if (response?.type === "success") {
+      const { authentication } = response;
+      handleGoogleLogin(authentication?.accessToken);
+    }
+  }, [response]);
+
+  const handleGoogleLogin = async (googleToken: string | undefined) => {
+    if (!googleToken) return;
+
+    try {
+      const res = await axios.post(
+        `${API_BASE_URL}/api/auth/google`,
+        {
+          token: googleToken,
+          role: role.toLowerCase(),
+        },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+      const { token, user } = res.data.data;
+
+      await AsyncStorage.setItem("token", token);
+      await AsyncStorage.setItem("user", JSON.stringify(user));
+
+      Toast.show({
+        type: 'success',
+        text1: 'Welcome!',
+        text2: `Signed up as ${user.name || 'User'}`
+      });
+
+      // 🔥 LISTENER FLOW
+      if (user.role === "listener") {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "ListenerHome" }],
+        });
+        return;
+      }
+
+      // 🔥 PODCASTER SETUP FLOW
+      if (!user.profileCompleted) {
+        navigation.reset({
+          index: 0,
+          routes: [
+            {
+              name: "ProfileSetup",
+              params: { token },
+            },
+          ],
+        });
+        return;
+      }
+
+      // ✅ SETUP ALREADY COMPLETED → HOME
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "PodcasterHome" }],
+      });
+
+    } catch (err: any) {
+      console.log("Google Signup Error:", err);
+      Toast.show({
+        type: 'error',
+        text1: 'Google Signup Failed',
+        text2: 'Could not sign up with Google'
+      });
+    }
+  };
 
   // Role switch
   const roles = ["Podcaster", "Listener"];
@@ -256,6 +353,10 @@ export default function SignupScreen({ navigation }: Props) {
                 style={styles.googleButton}
                 accessibilityLabel="Continue with Google"
                 accessibilityRole="button"
+                disabled={!request}
+                onPress={() => {
+                  promptAsync();
+                }}
               >
                 <Image
                   source={require("../../../assets/images/google.png")}

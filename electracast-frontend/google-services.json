@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "363052734465",
+    "project_id": "electracast-be215",
+    "storage_bucket": "electracast-be215.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:363052734465:android:d78d6fc143c92476258800",
+        "android_client_info": {
+          "package_name": "com.electracast.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "363052734465-98d1vr0a30vrt73ossecttbd06gd6ht6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDspqD2p7VhhG9zWPfq5cgwlNRy1O7DVsg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "363052734465-98d1vr0a30vrt73ossecttbd06gd6ht6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

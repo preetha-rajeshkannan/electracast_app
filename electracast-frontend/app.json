@@ -15,7 +15,12 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.electracast.app"
+      "bundleIdentifier": "com.electracast.app",
+      "config": {
+        "googleSignIn": {
+          "reservedClientId": "com.googleusercontent.apps.160940346786-9367cugct8i5fcgqajnb2q9l0urdqddh"
+        }
+      }
     },
     "android": {
       "package": "com.electracast.app",
@@ -55,7 +60,8 @@
           }
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

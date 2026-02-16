@@ -1,9 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
+import Constants from "expo-constants";
+import * as Google from "expo-auth-session/providers/google";
+import { makeRedirectUri, useAuthRequest, ResponseType } from "expo-auth-session";
+import * as AppleAuthentication from "expo-apple-authentication";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import axios from "axios";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -22,10 +27,295 @@ import { API_BASE_URL } from "../config/api";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Login">;
 
+WebBrowser.maybeCompleteAuthSession();
+
 export default function LoginScreen({ navigation }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState("");
+
+  const isExpoGo = Constants.executionEnvironment === 'storeClient' || Constants.appOwnership === 'expo';
+
+  // CHECK THIS: Ensure this matches the "Identifier" column in Apple Developer Portal > Certificates, Identifiers & Profiles > Identifiers > Services IDs
+  const APPLE_SERVICE_ID = "com.electracast.service";
+
+  // Force using the Expo Auth Proxy URL which must match Apple Developer Portal
+  const redirectUri = isExpoGo
+    ? makeRedirectUri({ useProxy: false })
+    : makeRedirectUri({ native: "com.electracast.app://" });
+
+  console.log("Apple Auth Debug:", {
+    redirectUri,
+    clientId: APPLE_SERVICE_ID
+  });
+
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    androidClientId: isExpoGo ? undefined : "160940346786-bch3q4mde32eto841uctbn0j70gur3c3.apps.googleusercontent.com",
+    clientId: "160940346786-9367cugct8i5fcgqajnb2q9l0urdqddh.apps.googleusercontent.com",
+    webClientId: "160940346786-9367cugct8i5fcgqajnb2q9l0urdqddh.apps.googleusercontent.com",
+    redirectUri
+  });
+
+  // Apple Discovery for Android
+  const appleDiscovery = {
+    authorizationEndpoint: 'https://appleid.apple.com/auth/authorize',
+    tokenEndpoint: 'https://appleid.apple.com/auth/token',
+    revocationEndpoint: 'https://appleid.apple.com/auth/revoke',
+  };
+
+  const [appleRequest, appleResponse, applePromptAsync] = useAuthRequest(
+    {
+      clientId: APPLE_SERVICE_ID,
+      scopes: [], // Keep empty to avoid form_post
+      redirectUri: redirectUri,
+      responseType: ResponseType.Code,
+      usePKCE: true, // Re-enable PKCE as it is standard
+      extraParams: {
+        response_mode: 'query'
+      }
+    },
+    appleDiscovery
+  );
+
+  useEffect(() => {
+    if (response?.type === "success") {
+      const { authentication } = response;
+      handleGoogleLogin(authentication?.accessToken);
+    }
+  }, [response]);
+
+  useEffect(() => {
+    if (appleResponse?.type === "success") {
+      const { params } = appleResponse;
+      // Apple returns 'code' because we used ResponseType.Code
+      // Usually, you exchange this code for a token on your backend.
+      // But our backend expects 'identityToken'.
+      // If we use ResponseType.IdToken, we need 'form_post' which is tricky.
+      // For now, let's send 'code' and handle it on backend, OR try to get identityToken.
+
+      // Actually, standard OIDC flow returns code. Backend usually handles code exchange.
+      // But our current implementation expects `identityToken`.
+      // Let's see what we get.
+      console.log("Apple Web Response:", appleResponse);
+
+      // If we can support code exchange on backend, that's best.
+      // But for quick fix, let's try to pass what we have.
+      // If we need identityToken on frontend, we need to change flow.
+      // Android Flow: We removed scopes, so we get IdToken in query params (or fragment)
+      // responseType: IdToken -> params.id_token
+      if (params.id_token) {
+        handleAppleWebLogin(params.id_token);
+      } else if (params.code) {
+        // Fallback if code is returned
+        handleAppleWebLogin(params.code);
+      } else {
+        console.log("No token/code in Apple response:", appleResponse);
+      }
+    }
+  }, [appleResponse]);
+
+  const handleGoogleLogin = async (googleToken: string | undefined) => {
+    if (!googleToken) return;
+
+    try {
+      const res = await axios.post(
+        `${API_BASE_URL}/api/auth/google`,
+        {
+          token: googleToken,
+          role: role.toLowerCase(),
+        },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+      const { token, user } = res.data.data;
+
+      await AsyncStorage.setItem("token", token);
+      await AsyncStorage.setItem("user", JSON.stringify(user));
+
+      Toast.show({
+        type: 'success',
+        text1: 'Welcome!',
+        text2: `Logged in as ${user.name || 'User'}`
+      });
+
+      handleNavigationAfterLogin(user, token);
+
+    } catch (err: any) {
+      console.log("Google Login Error:", err);
+      Toast.show({
+        type: 'error',
+        text1: 'Google Login Failed',
+        text2: 'Could not sign in with Google'
+      });
+    }
+  };
+
+  const handleNavigationAfterLogin = (user: any, token: string) => {
+    // 🔥 LISTENER FLOW
+    if (user.role === "listener") {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "ListenerHome" }],
+      });
+      return;
+    }
+
+    // 🔥 PODCASTER SETUP FLOW
+    if (!user.profileCompleted) {
+      navigation.reset({
+        index: 0,
+        routes: [
+          {
+            name: "ProfileSetup",
+            params: { token },
+          },
+        ],
+      });
+      return;
+    }
+
+    if (!user.themeCompleted) {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "ThemeSetup" }],
+      });
+      return;
+    }
+
+    if (!user.metadataCompleted) {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "MetadataSetup" }],
+      });
+      return;
+    }
+
+    // ✅ SETUP ALREADY COMPLETED → HOME
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "PodcasterHome" }],
+    });
+  };
+
+  const handleAppleWebLogin = async (credential: string) => {
+    try {
+      // We need to exchange code for token or send code to backend.
+      // Our current backend `appleLogin` expects `identityToken`.
+      // We should update backend to accept `authorizationCode` as well?
+      // Or we can try to exchange it here (not recommended) or just send it.
+
+      // Let's assume we update backend to handle 'authorizationCode' 
+      // OR we send it as identityToken and backend figures it out (bad idea).
+
+      // For now, let's send it to a new backend endpoint or modify the existing one.
+      // Let's modify the frontend to send `authorizationCode` if `identityToken` is missing.
+
+      const res = await axios.post(
+        `${API_BASE_URL}/api/auth/apple`,
+        {
+          identityToken: credential, // It's a token/code
+          authorizationCode: credential, // pass as both to be safe, backend checks
+          role: role.toLowerCase(),
+          useWebFlow: true,
+          email: email // Pass email if user entered it manually (future step)
+        },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+      const { token, user } = res.data.data;
+      await AsyncStorage.setItem("token", token);
+      await AsyncStorage.setItem("user", JSON.stringify(user));
+
+      Toast.show({
+        type: 'success',
+        text1: 'Welcome!',
+        text2: `Logged in as ${user.name || 'User'}`
+      });
+
+      handleNavigationAfterLogin(user, token);
+
+    } catch (err: any) {
+      console.error("Apple Web Login Error:", err);
+      Toast.show({
+        type: 'error',
+        text1: 'Login Failed',
+        text2: 'Apple Web Login Failed'
+      });
+    }
+  };
+
+  const handleAppleLogin = async () => {
+    try {
+      if (Platform.OS !== 'ios') {
+        // Android / Web Flow
+        const result = await applePromptAsync();
+        return;
+      }
+
+      const credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+        ],
+      });
+
+      console.log("Apple Auth Credential:", credential);
+
+      const { identityToken, fullName, email } = credential;
+
+      if (!identityToken) {
+        throw new Error("No identity token received from Apple");
+      }
+
+      // Prepare name if available
+      let name = "";
+      if (fullName) {
+        if (fullName.givenName && fullName.familyName) {
+          name = `${fullName.givenName} ${fullName.familyName}`;
+        } else if (fullName.givenName) {
+          name = fullName.givenName;
+        }
+      }
+
+      // Call backend
+      const res = await axios.post(
+        `${API_BASE_URL}/api/auth/apple`,
+        {
+          identityToken,
+          email, // Apple only sends this on first login
+          name,  // Apple only sends this on first login
+          role: role.toLowerCase(),
+        },
+        { headers: { "Content-Type": "application/json" } }
+      );
+
+      const { token, user } = res.data.data;
+
+      await AsyncStorage.setItem("token", token);
+      await AsyncStorage.setItem("user", JSON.stringify(user));
+
+      Toast.show({
+        type: 'success',
+        text1: 'Welcome!',
+        text2: `Logged in as ${user.name || 'User'}`
+      });
+
+      handleNavigationAfterLogin(user, token);
+
+    } catch (e: any) {
+      if (e.code === 'ERR_REQUEST_CANCELED') {
+        // User canceled the sign-in flow
+        console.log("Apple Sign-In canceled by user");
+      } else {
+        console.error("Apple Sign-In Error:", e);
+        Toast.show({
+          type: 'error',
+          text1: 'Apple Login Failed',
+          text2: 'Could not sign in with Apple'
+        });
+      }
+    }
+  };
 
   /** Role switch **/
   const roles = ["Podcaster", "Listener"];
@@ -90,50 +380,7 @@ export default function LoginScreen({ navigation }: Props) {
         text2: `Logged in as ${user.name || 'User'}`
       });
 
-      // 🔥 LISTENER FLOW
-      if (user.role === "listener") {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "ListenerHome" }],
-        });
-        return;
-      }
-
-      // 🔥 PODCASTER SETUP FLOW
-      if (!user.profileCompleted) {
-        navigation.reset({
-          index: 0,
-          routes: [
-            {
-              name: "ProfileSetup",
-              params: { token }, // ✅ PASS TOKEN
-            },
-          ],
-        });
-        return;
-      }
-
-      if (!user.themeCompleted) {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "ThemeSetup" }],
-        });
-        return;
-      }
-
-      if (!user.metadataCompleted) {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "MetadataSetup" }],
-        });
-        return;
-      }
-
-      // ✅ SETUP ALREADY COMPLETED → HOME
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "PodcasterHome" }],
-      });
+      handleNavigationAfterLogin(user, token);
 
     } catch (err: any) {
       const serverError = err.response?.data?.message || err.response?.data?.msg || "Invalid credentials";
@@ -305,6 +552,10 @@ export default function LoginScreen({ navigation }: Props) {
                 style={styles.googleButton}
                 accessibilityLabel="Continue with Google"
                 accessibilityRole="button"
+                disabled={!request}
+                onPress={() => {
+                  promptAsync();
+                }}
               >
                 <Image
                   source={require("../../../assets/images/google.png")}
@@ -313,16 +564,36 @@ export default function LoginScreen({ navigation }: Props) {
                 <Text style={styles.socialText}>Google</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.appleButton}
-                accessibilityLabel="Continue with Apple"
-                accessibilityRole="button"
-              >
-                <Ionicons name="logo-apple" size={22} color="#000" />
-                <Text style={styles.socialText}>Apple</Text>
-              </TouchableOpacity>
+              {Platform.OS === 'ios' ? (
+                <AppleAuthentication.AppleAuthenticationButton
+                  buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                  buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+                  cornerRadius={5}
+                  style={{ width: 130, height: 46 }}
+                  onPress={handleAppleLogin}
+                />
+              ) : (
+                <TouchableOpacity
+                  style={styles.appleButton}
+                  accessibilityLabel="Continue with Apple"
+                  accessibilityRole="button"
+                  onPress={handleAppleLogin}
+                >
+                  <Ionicons name="logo-apple" size={22} color="#000" />
+                  <Text style={styles.socialText}>Apple</Text>
+                </TouchableOpacity>
+              )}
             </View>
             {/* Footer */}
+            <View style={{ padding: 20, backgroundColor: '#000', marginTop: 20 }}>
+              <Text style={{ color: 'yellow', fontSize: 10 }}>DEBUG INFO:</Text>
+              <Text style={{ color: '#fff', fontSize: 10 }}>URI: {redirectUri}</Text>
+              <Text style={{ color: '#fff', fontSize: 10 }}>Owner: {Constants.expoConfig?.owner}</Text>
+              <Text style={{ color: '#fff', fontSize: 10 }}>Slug: {Constants.expoConfig?.slug}</Text>
+              <Text style={{ color: '#fff', fontSize: 10 }}>AppOwnership: {Constants.appOwnership}</Text>
+              <Text style={{ color: 'cyan', fontSize: 10 }}>Sent URI: {request?.redirectUri}</Text>
+            </View>
+
             <TouchableOpacity onPress={() => navigation.navigate("Signup")}>
               <Text style={styles.signupText}>
                 Don’t have an account? Sign Up

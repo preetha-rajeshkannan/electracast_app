@@ -6,6 +6,7 @@ const { verifyEmailExistence } = require("../utils/emailVerifier");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
+const { verifyAppleToken, getAppleTokenFromCode } = require("../services/appleAuthService");
 /**
  * SIGNUP
  * Body: { name, email, password }
@@ -270,6 +271,121 @@ exports.login = async (req, res) => {
       success: false,
       message: "Internal server error",
     });
+  }
+};
+
+
+exports.appleLogin = async (req, res) => {
+  try {
+    const { identityToken, authorizationCode, email, name, role, useWebFlow } = req.body;
+
+    let appleId, appleEmail;
+
+    if (useWebFlow) {
+      // WEB FLOW (Android)
+      console.log("🍏 Apple Web Login Flow");
+
+      if (authorizationCode && !authorizationCode.startsWith("ey")) { // Simple check if it's a code (tokens start with ey...)
+        const tokenResponse = await getAppleTokenFromCode(authorizationCode);
+        appleUser = await verifyAppleToken(tokenResponse.id_token);
+      } else {
+        // Assume it's an Identity Token (from Implicit Flow)
+        appleUser = await verifyAppleToken(identityToken || authorizationCode);
+      }
+
+      appleId = appleUser.sub;
+      appleEmail = appleUser.email;
+    } else {
+      // NATIVE FLOW (iOS)
+      if (!identityToken) {
+        return res.status(400).json({ success: false, message: "Identity token is required" });
+      }
+      const appleUser = await verifyAppleToken(identityToken);
+      appleId = appleUser.sub;
+      appleEmail = appleUser.email;
+    }
+
+    // Fallback to provided email if token doesn't have it (only on first login/web flow issues)
+    appleEmail = appleEmail || email;
+
+    console.log("🍏 Apple Login Resolved:", { appleId, appleEmail, name, role });
+
+    // 2. Check if user exists (by Email because we want to link accounts if possible, or by Apple ID if we stored it)
+    // Ideally we should have an 'appleId' field in User model, but for now we'll match by email or create new.
+    // If you want to support distinct apple accounts, you should add `appleId` to schema.
+    // For this implementation, I will match by email.
+
+    if (!appleEmail) {
+      return res.status(400).json({ success: false, message: "Email is required for Apple Login" });
+    }
+
+    const normalizedEmail = appleEmail.trim().toLowerCase();
+
+    let user = await User.findOne({ where: { email: normalizedEmail } });
+
+    if (user) {
+      // User exists -> Login
+      if (user.status === 'blocked') {
+        return res.status(403).json({ success: false, message: "Account blocked" });
+      }
+
+      // If role doesn't match, warn? Or just login?
+      // Let's just login and return the user's actual role.
+    } else {
+      // User does not exist -> Register
+      if (!role) {
+        return res.status(400).json({ success: false, message: "Role is required for new user registration" });
+      }
+
+      const allowedRoles = ["podcaster", "listener"];
+      const normalizedRole = role.toLowerCase();
+      const userRole = allowedRoles.includes(normalizedRole)
+        ? normalizedRole.charAt(0).toUpperCase() + normalizedRole.slice(1)
+        : "Listener";
+
+      // Generate random password
+      const randomPassword = crypto.randomBytes(16).toString("hex");
+      const hashedPassword = await bcrypt.hash(randomPassword, 8);
+
+      user = await User.create({
+        name: name || "Apple User",
+        email: normalizedEmail,
+        password: hashedPassword,
+        role: userRole,
+        isVerified: true, // Apple verified
+        verificationCode: null,
+        verificationExpires: null
+      });
+    }
+
+    const dbRole = user.role.trim().toLowerCase();
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: dbRole },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Apple Login successful",
+      data: {
+        token,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: dbRole,
+          profileCompleted: user.profileCompleted,
+          themeCompleted: user.themeCompleted,
+          metadataCompleted: user.metadataCompleted,
+        },
+      },
+    });
+
+  } catch (error) {
+    console.error("Apple Login Error:", error);
+    return res.status(500).json({ success: false, message: "Apple Login Failed: " + error.message });
   }
 };
 

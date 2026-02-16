@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
  * Replace 'https://electraconnect.app' below with 'http://YOUR_IP:5000' during active development.
  */
 const API_BASE_URL = Platform.OS === 'android'
-    ? 'https://electraconnect.app'
+    ? 'http://192.168.1.9:5000'
     : 'http://localhost:5000';
 
 export { API_BASE_URL };

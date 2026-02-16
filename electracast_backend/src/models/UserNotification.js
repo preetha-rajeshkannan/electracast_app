@@ -30,7 +30,7 @@ const UserNotification = sequelize.define(
             allowNull: true,
         },
         type: {
-            type: DataTypes.ENUM("info", "success", "warning", "error", "message", "comment_like", "new_episode", "recommendation"),
+            type: DataTypes.ENUM("info", "success", "warning", "error", "message", "comment_like", "new_episode", "recommendation", "system"),
             defaultValue: "info",
         },
         isRead: {
